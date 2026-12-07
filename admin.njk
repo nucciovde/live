@@ -1,0 +1,131 @@
+---
+title: "Chat Admin"
+permalink: "/admin/"
+layout: false
+---
+{% raw %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat Admin</title>
+    
+    <script type="module">
+      import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
+      import { getFirestore, doc, getDoc, setDoc, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+      
+      const firebaseConfig = { 
+          apiKey: "AIzaSyBEqRVYykZiYnH6R1FdZDQ5XtkCRb5EsIw", 
+          authDomain: "clbomb.firebaseapp.com", 
+          projectId: "clbomb", 
+          storageBucket: "clbomb.firebasestorage.app", 
+          messagingSenderId: "515939060816", 
+          appId: "1:515939060816:web:8a68d9d5f40b02c9029555" 
+      };
+      const app = initializeApp(firebaseConfig); 
+      window.db = getFirestore(app);
+      window.doc = doc; window.getDoc = getDoc; window.setDoc = setDoc; 
+      window.collection = collection; window.getDocs = getDocs;
+      window.firebaseReady = true; window.dispatchEvent(new Event('firebaseLoaded'));
+    </script>
+
+    <style>
+        body { background: #0a1128; color: white; font-family: 'Segoe UI', sans-serif; padding: 20px; display: flex; justify-content: center; }
+        .container { width: 100%; max-width: 600px; background: #111827; padding: 30px; border-radius: 12px; border: 1px solid #374151; }
+        h1 { color: #e2e8f0; margin-bottom: 20px; }
+        .input-group { margin-bottom: 15px; }
+        label { display: block; font-size: 12px; color: #9ca3af; margin-bottom: 5px; font-weight: bold; text-transform: uppercase; }
+        input, select, textarea { width: 100%; padding: 12px; background: #1f2937; border: 1px solid #374151; border-radius: 8px; color: white; font-family: inherit; }
+        textarea { resize: vertical; min-height: 100px; }
+        .checkbox-group { display: flex; align-items: center; gap: 10px; margin-bottom: 15px; }
+        .checkbox-group input { width: 20px; height: 20px; margin: 0; }
+        .btn-save { background: #10b981; color: white; border: none; padding: 12px; border-radius: 8px; font-weight: bold; cursor: pointer; width: 100%; font-size: 16px; }
+        .toast { position: fixed; bottom: 20px; right: 20px; background: #10b981; padding: 15px 25px; border-radius: 8px; display: none; color: white; font-weight: bold; }
+        .help { font-size: 11px; color: #6b7280; margin-top: 5px; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>💬 Live Chat Admin</h1>
+        
+        <div class="input-group">
+            <label>Artist Name</label>
+            <input type="text" id="chatName" placeholder="e.g., The Weeknd">
+        </div>
+
+        <div class="input-group">
+            <label>Status</label>
+            <select id="chatStatus">
+                <option value="active">Active (Green)</option>
+                <option value="away">Away (Yellow)</option>
+                <option value="offline">Offline (Red)</option>
+            </select>
+        </div>
+
+        <div class="checkbox-group">
+            <input type="checkbox" id="chatVerified">
+            <label style="margin:0; color:#60a5fa; text-transform:none;">Show Verified Blue Tick</label>
+        </div>
+
+        <div class="input-group">
+            <label>Mini Feed Matchup (Select from old data)</label>
+            <select id="matchupSlug">
+                <option value="">-- No Feed --</option>
+            </select>
+        </div>
+
+        <div class="input-group">
+            <label>Questions & Answers</label>
+            <textarea id="questions" placeholder="Question 1 | Answer 1&#10;Question 2 | Answer 2"></textarea>
+            <div class="help">Format: Question | Answer (Use the pipe | symbol to separate them). Add one per line.</div>
+        </div>
+
+        <button class="btn-save" onclick="saveChatSettings()">Save Chat Settings</button>
+    </div>
+    
+    <div class="toast" id="toast">Saved!</div>
+
+<script>
+    function showToast() { const t = document.getElementById('toast'); t.style.display='block'; setTimeout(()=>t.style.display='none', 2000); }
+
+    window.addEventListener('firebaseLoaded', async () => {
+        const mSnapshot = await window.getDocs(window.collection(window.db, "matchups"));
+        const dropdown = document.getElementById('matchupSlug');
+        mSnapshot.forEach(docSnap => {
+            const data = docSnap.data();
+            const opt = document.createElement('option');
+            opt.value = docSnap.id;
+            opt.textContent = `${data.leftName || 'Left'} VS ${data.rightName || 'Right'}`;
+            dropdown.appendChild(opt);
+        });
+
+        const snap = await window.getDoc(window.doc(window.db, "chat_rooms", "main_chat"));
+        if (snap.exists()) {
+            const data = snap.data();
+            document.getElementById('chatName').value = data.name || "";
+            document.getElementById('chatStatus').value = data.status || "active";
+            document.getElementById('chatVerified').checked = data.isVerified || false;
+            document.getElementById('matchupSlug').value = data.matchupSlug || "";
+            document.getElementById('questions').value = (data.questions || []).join('\n');
+        }
+    });
+
+    async function saveChatSettings() {
+        const qText = document.getElementById('questions').value;
+        const questionsArray = qText.split('\n').filter(line => line.includes('|')).map(line => line.trim());
+
+        await window.setDoc(window.doc(window.db, "chat_rooms", "main_chat"), {
+            name: document.getElementById('chatName').value,
+            status: document.getElementById('chatStatus').value,
+            isVerified: document.getElementById('chatVerified').checked,
+            matchupSlug: document.getElementById('matchupSlug').value,
+            questions: questionsArray
+        });
+        showToast();
+    }
+</script>
+</body>
+</html>
+{% endraw %}
