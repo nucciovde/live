@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat Admin</title>
+    <script type="module">
+      import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
+      import { getFirestore, doc, getDoc, setDoc, collection, getDocs, onSnapshot, updateDoc } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+      
+      const firebaseConfig = { 
+          apiKey: "AIzaSyBEqRVYykZiYnH6R1FdZDQ5XtkCRb5EsIw", 
+          authDomain: "clbomb.firebaseapp.com", 
+          projectId: "clbomb", 
+          storageBucket: "clbomb.firebasestorage.app", 
+          messagingSenderId: "515939060816", 
+          appId: "1:515939060816:web:8a68d9d5f40b02c9029555" 
+      };
+      const app = initializeApp(firebaseConfig); 
+      window.db = getFirestore(app);
+      window.doc = doc; window.getDoc = getDoc; window.setDoc = setDoc; 
+      window.collection = collection; window.getDocs = getDocs; window.onSnapshot = onSnapshot; window.updateDoc = updateDoc;
+      window.firebaseReady = true; window.dispatchEvent(new Event('firebaseLoaded'));
+    </script>
+    <style>
+        /* Prevent text highlighting to make it feel like an app */
+        * { user-select: none; -webkit-user-select: none; }
+        input, textarea { user-select: text; -webkit-user-select: text; }
+        
+        body { background: #F5F5F0; color: #333; font-family: 'Segoe UI', sans-serif; padding: 20px; display: flex; justify-content: center; }
+        .container { width: 100%; max-width: 1000px; background: #FFFDF5; padding: 30px; border-radius: 12px; border: 1px solid #E0DCD3; box-shadow: 0 10px 30px rgba(0,0,0,0.05);}
+        h1 { color: #4A3F35; margin-bottom: 20px; border-bottom: 1px solid #E0DCD3; padding-bottom: 10px; display: flex; justify-content: space-between; align-items: center;}
+        
+        .red-dot { width: 12px; height: 12px; background: #dc2626; border-radius: 50%; display: inline-block; margin-left: 10px; animation: pulse 1s infinite alternate;}
+        @keyframes pulse { from { opacity: 1; } to { opacity: 0.4; } }
+        
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px; }
+        .input-group { margin-bottom: 15px; }
+        label { display: block; font-size: 12px; color: #8C7C6B; margin-bottom: 5px; font-weight: bold; text-transform: uppercase; }
+        input, select { width: 100%; padding: 12px; background: #F9F7F1; border: 1px solid #E0DCD3; border-radius: 8px; color: #333; font-family: inherit; }
+        .btn-save { background: #C5A880; color: white; border: none; padding: 12px; border-radius: 8px; font-weight: bold; cursor: pointer; width: 100%; font-size: 16px; margin-bottom: 10px;}
+        
+        .admin-split { display: flex; gap: 20px; height: 600px; margin-top: 20px; }
+        .user-sidebar { width: 250px; background: #F9F7F1; border: 1px solid #E0DCD3; border-radius: 8px; overflow-y: auto; display: flex; flex-direction: column; }
+        .user-item { padding: 15px; border-bottom: 1px solid #E0DCD3; cursor: pointer; transition: 0.2s; display: flex; justify-content: space-between; align-items: center;}
+        .user-item:hover { background: #E0DCD3; }
+        .user-item.active { background: #C5A880; color: white; font-weight: bold; }
+        .unread-dot { width: 10px; height: 10px; background: #dc2626; border-radius: 50%; }
+        .new-tag { background: #10b981; color: white; font-size: 9px; padding: 2px 5px; border-radius: 4px; font-weight: bold; margin-left: 5px;}
+
+        .chat-window { flex-grow: 1; display: flex; flex-direction: column; background: #F9F7F1; border: 1px solid #E0DCD3; border-radius: 8px; overflow: hidden; }
+        .chat-header { padding: 15px; border-bottom: 1px solid #E0DCD3; background: #FFFDF5; display: flex; flex-direction: column; gap: 10px; }
+        .header-top { display: flex; justify-content: space-between; align-items: center; }
+        .chat-header h3 { color: #4A3F35; margin: 0; font-size: 16px;}
+        
+        .fan-stats { display: flex; gap: 15px; font-size: 12px; color: #8C7C6B; background: #F5F5F0; padding: 8px 12px; border-radius: 5px; align-items: center;}
+        .fan-stats span { font-weight: bold; color: #4A3F35; }
+        .timer-input { padding: 6px; font-size: 13px; border-radius: 4px; border: 1px solid #E0DCD3; outline: none; cursor: pointer; }
+
+        .chat-messages { flex-grow: 1; padding: 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+        .msg { padding: 10px 15px; border-radius: 12px; max-width: 80%; font-size: 14px; }
+        .msg.fan { background: #E0DCD3; color: #333; align-self: flex-start; border-bottom-left-radius: 4px;}
+        .msg.admin { background: #C5A880; color: white; align-self: flex-end; border-bottom-right-radius: 4px;}
+        
+        .chat-input-area { padding: 15px; border-top: 1px solid #E0DCD3; display: flex; flex-direction: column; gap: 10px; background: #FFFDF5; }
+        .q-input-row { display: flex; gap: 10px; align-items: center; background: #F5F5F0; padding: 10px; border-radius: 8px; border: 1px dashed #C5A880; }
+        .q-input-row input { padding: 8px; font-size: 12px; }
+        .q-input-row button { background: #8C7C6B; color: white; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer; font-size: 12px; white-space: nowrap; }
+        
+        /* Toggle Switch */
+        .switch { position: relative; display: inline-block; width: 40px; height: 20px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #ccc; transition: .4s; border-radius: 20px; }
+        .slider:before { position: absolute; content: ""; height: 16px; width: 16px; left: 2px; bottom: 2px; background-color: white; transition: .4s; border-radius: 50%; }
+        input:checked + .slider { background-color: #10b981; }
+        input:checked + .slider:before { transform: translateX(20px); }
+
+        .toast { position: fixed; bottom: 20px; right: 20px; background: #10b981; padding: 15px 25px; border-radius: 8px; display: none; color: white; font-weight: bold; z-index: 9999;}
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>💬 Admin Dashboard <span id="globalUnread" class="red-dot" style="display:none;"></span></h1>
+        
+        <div class="grid-3">
+            <div class="input-group">
+                <label>Artist Name</label>
+                <input type="text" id="chatName" placeholder="e.g., nucci" value="nucci">
+            </div>
+            <div class="input-group">
+                <label>Artist Profile Image URL</label>
+                <input type="text" id="chatProfileImg" placeholder="https://...">
+            </div>
+            <div class="input-group">
+                <label>Verified Blue Tick</label>
+                <select id="chatVerified">
+                    <option value="false">No</option>
+                    <option value="true">Yes</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="grid-2">
+            <div class="input-group">
+                <label>Status</label>
+                <select id="chatStatus">
+                    <option value="active">Active (Green)</option>
+                    <option value="away">Away (Yellow)</option>
+                    <option value="offline">Offline (Red)</option>
+                </select>
+            </div>
+            <div class="input-group">
+                <label>Global Feed Matchup (Default)</label>
+                <select id="matchupSlug">
+                    <option value="">-- No Feed --</option>
+                </select>
+            </div>
+        </div>
+
+        <button class="btn-save" onclick="saveChatSettings()">Save Global Settings</button>
+
+        <div class="admin-split">
+            <!-- Left: Users -->
+            <div class="user-sidebar" id="userList">
+                <div style="padding: 15px; color: #8C7C6B; font-size: 12px; text-align: center;">Waiting for users...</div>
+            </div>
+            
+            <!-- Right: Chat -->
+            <div class="chat-window">
+                <div class="chat-header">
+                    <div class="header-top">
+                        <h3 id="activeChatHeader">Select a fan to chat</h3>
+                    </div>
+                    <div class="fan-stats" id="fanStats" style="display:none;">
+                        <div>Left Taps: <span id="adminTapL">0</span></div>
+                        <div>Right Taps: <span id="adminTapR">0</span></div>
+                        <div style="display:flex; align-items:center; gap:5px;">
+                            Show Feed: 
+                            <label class="switch"><input type="checkbox" id="toggleFeed" onchange="toggleUserFeed()"><span class="slider"></span></label>
+                        </div>
+                        <div style="display:flex; align-items:center; gap:5px; margin-left: 10px;">
+                            Timer: <input type="time" id="userTimer" class="timer-input" onchange="setUserTimer()">
+                        </div>
+                    </div>
+                </div>
+                <div class="chat-messages" id="adminChatBox"></div>
+                
+                <div class="chat-input-area" id="adminInputArea" style="display:none;">
+                    <div class="q-input-row">
+                        <input type="text" id="qText" placeholder="Question">
+                        <input type="text" id="qOpt1" placeholder="Option 1 (Yes)">
+                        <input type="text" id="qOpt2" placeholder="Option 2 (No)">
+                        <button onclick="sendPrivateQuestion()">Ask</button>
+                    </div>
+                    <div style="display:flex; gap:10px;">
+                        <input type="text" id="adminReplyInput" placeholder="Type reply..." onkeypress="handleAdminReply(event)" style="flex-grow:1;">
+                        <button class="btn-save" style="width:auto; margin:0; padding:10px 20px;" onclick="sendAdminReply()">Send</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="toast" id="toast">Saved!</div>
+
+<script>
+    function showToast() { const t = document.getElementById('toast'); t.style.display='block'; setTimeout(()=>t.style.display='none', 2000); }
+    let currentSelectedUser = null;
+    let allMessages = [];
+    let unreadMessages = {};
+    let allUsersData = {};
+    let knownUsers = new Set(); // Tracks who is new in this session
+    let totalMessagesCount = 0;
+
+    window.addEventListener('firebaseLoaded', async () => {
+        const mSnapshot = await window.getDocs(window.collection(window.db, "matchups"));
+        const dropdown = document.getElementById('matchupSlug');
+        mSnapshot.forEach(docSnap => {
+            const data = docSnap.data();
+            const opt = document.createElement('option');
+            opt.value = docSnap.id;
+            opt.textContent = `${data.leftName || 'Left'} VS ${data.rightName || 'Right'}`;
+            dropdown.appendChild(opt);
+        });
+
+        const snap = await window.getDoc(window.doc(window.db, "chat_rooms", "main_chat"));
+        if (snap.exists()) {
+            const data = snap.data();
+            document.getElementById('chatName').value = data.name || "nucci";
+            document.getElementById('chatProfileImg').value = data.profileImg || "";
+            document.getElementById('chatStatus').value = data.status || "active";
+            document.getElementById('chatVerified').value = data.isVerified ? "true" : "false";
+            document.getElementById('matchupSlug').value = data.matchupSlug || "";
+            
+            // Count initial messages so we don't trigger red dot for old messages
+            if(data.messages) totalMessagesCount = data.messages.length;
+        }
+
+        window.onSnapshot(window.doc(window.db, "chat_rooms", "main_chat"), (docSnap) => {
+            if (docSnap.exists()) {
+                const data = docSnap.data();
+                const msgs = data.messages || [];
+                allUsersData = data.userData || {};
+
+                // Check for new incoming messages
+                if (msgs.length > totalMessagesCount) {
+                    const newMsgs = msgs.slice(totalMessagesCount);
+                    newMsgs.forEach(m => {
+                        if (m.type === 'user' && m.name !== currentSelectedUser) {
+                            unreadMessages[m.name] = true;
+                        }
+                    });
+                    totalMessagesCount = msgs.length;
+                } else if (msgs.length < totalMessagesCount) {
+                     totalMessagesCount = msgs.length; // Handle deleted messages
+                }
+                allMessages = msgs;
+
+                const users = data.activeUsers || [];
+                const list = document.getElementById('userList');
+                list.innerHTML = '';
+                
+                if(users.length === 0) list.innerHTML = '<div style="padding: 15px; text-align: center; color: #8C7C6B;">No users online.</div>';
+                
+                let globalHasUnread = false;
+
+                users.forEach(u => {
+                    const div = document.createElement('div');
+                    div.className = `user-item ${currentSelectedUser === u ? 'active' : ''}`;
+                    
+                    const hasUnread = unreadMessages[u];
+                    if(hasUnread) globalHasUnread = true;
+                    
+                    const isNew = !knownUsers.has(u);
+
+                    div.innerHTML = `<span>${u} ${isNew ? '<span class="new-tag">NEW</span>' : ''}</span> ${hasUnread ? '<div class="unread-dot"></div>' : ''}`;
+                    div.onclick = () => selectUser(u);
+                    list.appendChild(div);
+                });
+
+                document.getElementById('globalUnread').style.display = globalHasUnread ? 'inline-block' : 'none';
+
+                if(currentSelectedUser) renderChat();
+            }
+        });
+    });
+
+    function selectUser(username) {
+        currentSelectedUser = username;
+        
+        // Clear unread and NEW status
+        delete unreadMessages[username];
+        knownUsers.add(username);
+
+        document.getElementById('activeChatHeader').innerText = `Chatting with: ${username}`;
+        document.getElementById('adminInputArea').style.display = 'flex';
+        document.getElementById('fanStats').style.display = 'flex';
+        
+        // Set toggles/stats
+        const uData = allUsersData[username] || {};
+        document.getElementById('adminTapL').innerText = uData.tapL || 0;
+        document.getElementById('adminTapR').innerText = uData.tapR || 0;
+        document.getElementById('toggleFeed').checked = uData.showFeed || false;
+        document.getElementById('userTimer').value = uData.timerEnd || "";
+
+        renderChat();
+        
+        // Force UI refresh for the list so red dots and NEW tags disappear immediately
+        window.dispatchEvent(new Event('forceListRefresh'));
+    }
+
+    // Add a listener to manually refresh the list UI when selecting a user
+    window.addEventListener('forceListRefresh', () => {
+        document.querySelectorAll('.user-item').forEach(el => {
+            const name = el.querySelector('span').innerText.split(' ')[0];
+            el.classList.toggle('active', name === currentSelectedUser);
+            if(name === currentSelectedUser) {
+                const newTag = el.querySelector('.new-tag');
+                const unreadDot = el.querySelector('.unread-dot');
+                if(newTag) newTag.remove();
+                if(unreadDot) unreadDot.remove();
+            }
+        });
+    });
+
+    function renderChat() {
+        const chatBox = document.getElementById('adminChatBox');
+        chatBox.innerHTML = '';
+        const userMsgs = allMessages.filter(m => m.name === currentSelectedUser || (m.type === 'admin' && m.target === currentSelectedUser));
+        
+        userMsgs.forEach(m => {
+            chatBox.innerHTML += `<div class="msg ${m.type}">${m.text}</div>`;
+        });
+        chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    async function saveChatSettings() {
+        await window.setDoc(window.doc(window.db, "chat_rooms", "main_chat"), {
+            name: document.getElementById('chatName').value || "nucci",
+            profileImg: document.getElementById('chatProfileImg').value,
+            isVerified: document.getElementById('chatVerified').value === "true",
+            status: document.getElementById('chatStatus').value,
+            matchupSlug: document.getElementById('matchupSlug').value
+        }, { merge: true });
+        showToast();
+    }
+
+    function handleAdminReply(e) { if (e.key === 'Enter') sendAdminReply(); }
+
+    async function sendAdminReply() {
+        if(!currentSelectedUser) return;
+        const input = document.getElementById('adminReplyInput');
+        const text = input.value.trim();
+        if(!text) return;
+
+        const newMsg = { type: 'admin', target: currentSelectedUser, text: text, time: Date.now() };
+        const snap = await window.getDoc(window.doc(window.db, "chat_rooms", "main_chat"));
+        let existingMsgs = snap.data().messages || [];
+        existingMsgs.push(newMsg);
+        
+        await window.updateDoc(window.doc(window.db, "chat_rooms", "main_chat"), { messages: existingMsgs });
+        input.value = '';
+    }
+
+    async function sendPrivateQuestion() {
+        if(!currentSelectedUser) return;
+        const q = document.getElementById('qText').value;
+        const o1 = document.getElementById('qOpt1').value || "Yes";
+        const o2 = document.getElementById('qOpt2').value || "No";
+        if(!q) return alert("Type a question first!");
+
+        const snap = await window.getDoc(window.doc(window.db, "chat_rooms", "main_chat"));
+        let pqs = snap.data().privateQuestions || {};
+        pqs[currentSelectedUser] = { question: q, opt1: o1, opt2: o2 };
+        
+        await window.updateDoc(window.doc(window.db, "chat_rooms", "main_chat"), { privateQuestions: pqs });
+        
+        document.getElementById('qText').value = '';
+        document.getElementById('qOpt1').value = '';
+        document.getElementById('qOpt2').value = '';
+        showToast();
+    }
+
+    async function toggleUserFeed() {
+        if(!currentSelectedUser) return;
+        const isChecked = document.getElementById('toggleFeed').checked;
+        await window.updateDoc(window.doc(window.db, "chat_rooms", "main_chat"), { 
+            [`userData.${currentSelectedUser}.showFeed`]: isChecked
+        });
+    }
+
+    async function setUserTimer() {
+        if(!currentSelectedUser) return;
+        const timeVal = document.getElementById('userTimer').value;
+        await window.updateDoc(window.doc(window.db, "chat_rooms", "main_chat"), { 
+            [`userData.${currentSelectedUser}.timerEnd`]: timeVal
+        });
+        showToast();
+    }
+</script>
+</body>
+</html>
