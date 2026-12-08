@@ -6,7 +6,7 @@
     <title>Chat Admin</title>
     <script type="module">
       import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
-      import { getFirestore, doc, getDoc, setDoc, collection, getDocs, onSnapshot, updateDoc } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+      import { getFirestore, doc, getDoc, setDoc, collection, getDocs, onSnapshot, updateDoc, increment } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
       
       const firebaseConfig = { 
           apiKey: "AIzaSyBEqRVYykZiYnH6R1FdZDQ5XtkCRb5EsIw", 
@@ -19,7 +19,7 @@
       const app = initializeApp(firebaseConfig); 
       window.db = getFirestore(app);
       window.doc = doc; window.getDoc = getDoc; window.setDoc = setDoc; 
-      window.collection = collection; window.getDocs = getDocs; window.onSnapshot = onSnapshot; window.updateDoc = updateDoc;
+      window.collection = collection; window.getDocs = getDocs; window.onSnapshot = onSnapshot; window.updateDoc = updateDoc; window.increment = increment;
       window.firebaseReady = true; window.dispatchEvent(new Event('firebaseLoaded'));
     </script>
     <style>
@@ -251,7 +251,6 @@
 
                 document.getElementById('globalUnread').style.display = globalHasUnread ? 'inline-block' : 'none';
 
-                // Check if selected user is typing
                 if (currentSelectedUser && data.typingUsers && data.typingUsers[currentSelectedUser]) {
                     document.getElementById('fanTypingIndicator').style.display = 'block';
                 } else {
