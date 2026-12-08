@@ -37,7 +37,8 @@
         .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px; }
         .input-group { margin-bottom: 15px; }
         label { display: block; font-size: 12px; color: #8C7C6B; margin-bottom: 5px; font-weight: bold; text-transform: uppercase; }
-        input, select { width: 100%; padding: 12px; background: #F9F7F1; border: 1px solid #E0DCD3; border-radius: 8px; color: #333; font-family: inherit; }
+        input, select, textarea { width: 100%; padding: 12px; background: #F9F7F1; border: 1px solid #E0DCD3; border-radius: 8px; color: #333; font-family: inherit; }
+        textarea { resize: vertical; height: 80px; }
         .btn-save { background: #C5A880; color: white; border: none; padding: 12px; border-radius: 8px; font-weight: bold; cursor: pointer; width: 100%; font-size: 16px; margin-bottom: 10px;}
         
         .admin-split { display: flex; gap: 20px; height: 600px; margin-top: 20px; }
@@ -48,7 +49,7 @@
         .unread-dot { width: 10px; height: 10px; background: #dc2626; border-radius: 50%; }
         .new-tag { background: #10b981; color: white; font-size: 9px; padding: 2px 5px; border-radius: 4px; font-weight: bold; margin-left: 5px;}
 
-        .chat-window { flex-grow: 1; display: flex; flex-direction: column; background: #F9F7F1; border: 1px solid #E0DCD3; border-radius: 8px; overflow: hidden; }
+        .chat-window { flex-grow: 1; display: flex; flex-direction: column; background: #F9F7F1; border: 1px solid #E0DCD3; border-radius: 8px; overflow: hidden; position: relative;}
         .chat-header { padding: 15px; border-bottom: 1px solid #E0DCD3; background: #FFFDF5; display: flex; flex-direction: column; gap: 10px; }
         .header-top { display: flex; justify-content: space-between; align-items: center; }
         .chat-header h3 { color: #4A3F35; margin: 0; font-size: 16px;}
@@ -61,6 +62,8 @@
         .msg { padding: 10px 15px; border-radius: 12px; max-width: 80%; font-size: 14px; }
         .msg.fan { background: #E0DCD3; color: #333; align-self: flex-start; border-bottom-left-radius: 4px;}
         .msg.admin { background: #C5A880; color: white; align-self: flex-end; border-bottom-right-radius: 4px;}
+        
+        .typing-indicator { position: absolute; bottom: 80px; left: 20px; font-size: 12px; color: #8C7C6B; font-style: italic; display: none; }
         
         .chat-input-area { padding: 15px; border-top: 1px solid #E0DCD3; display: flex; flex-direction: column; gap: 10px; background: #FFFDF5; }
         .q-input-row { display: flex; gap: 10px; align-items: center; background: #F5F5F0; padding: 10px; border-radius: 8px; border: 1px dashed #C5A880; }
@@ -99,7 +102,7 @@
             </div>
         </div>
 
-        <div class="grid-2">
+        <div class="grid-3">
             <div class="input-group">
                 <label>Status</label>
                 <select id="chatStatus">
@@ -114,6 +117,15 @@
                     <option value="">-- No Feed --</option>
                 </select>
             </div>
+            <div class="input-group">
+                <label>Global Default Timer (Mins)</label>
+                <input type="number" id="globalTimer" value="7" min="1">
+            </div>
+        </div>
+
+        <div class="input-group">
+            <label>Feed Ticker Messages (One per line: Username | Message)</label>
+            <textarea id="tickerMessages" placeholder="Fan123 | This is amazing!&#10;Fan456 | nucci is the best!"></textarea>
         </div>
 
         <button class="btn-save" onclick="saveChatSettings()">Save Global Settings</button>
@@ -136,11 +148,12 @@
                             <label class="switch"><input type="checkbox" id="toggleFeed" onchange="toggleUserFeed()"><span class="slider"></span></label>
                         </div>
                         <div style="display:flex; align-items:center; gap:5px; margin-left: 10px;">
-                            Timer (Minutes): <input type="number" id="userTimer" class="timer-input" min="1" placeholder="e.g. 15" onchange="setUserTimer()">
+                            Extend Timer (Mins): <input type="number" id="userTimer" class="timer-input" min="1" placeholder="e.g. 15" onchange="setUserTimer()">
                         </div>
                     </div>
                 </div>
                 <div class="chat-messages" id="adminChatBox"></div>
+                <div class="typing-indicator" id="fanTypingIndicator">Fan is typing...</div>
                 
                 <div class="chat-input-area" id="adminInputArea" style="display:none;">
                     <div class="q-input-row">
@@ -150,7 +163,7 @@
                         <button onclick="sendPrivateQuestion()">Ask</button>
                     </div>
                     <div style="display:flex; gap:10px;">
-                        <input type="text" id="adminReplyInput" placeholder="Type reply..." onkeypress="handleAdminReply(event)" style="flex-grow:1;">
+                        <input type="text" id="adminReplyInput" placeholder="Type reply..." onkeypress="handleAdminReply(event)" oninput="handleAdminTyping()" style="flex-grow:1;">
                         <button class="btn-save" style="width:auto; margin:0; padding:10px 20px;" onclick="sendAdminReply()">Send</button>
                     </div>
                 </div>
@@ -168,6 +181,7 @@
     let allUsersData = {};
     let knownUsers = new Set(); 
     let totalMessagesCount = 0;
+    let adminTypingTimeout = null;
 
     window.addEventListener('firebaseLoaded', async () => {
         const mSnapshot = await window.getDocs(window.collection(window.db, "matchups"));
@@ -188,6 +202,8 @@
             document.getElementById('chatStatus').value = data.status || "active";
             document.getElementById('chatVerified').value = data.isVerified ? "true" : "false";
             document.getElementById('matchupSlug').value = data.matchupSlug || "";
+            document.getElementById('globalTimer').value = data.globalTimer || 7;
+            if(data.tickerMessages) document.getElementById('tickerMessages').value = data.tickerMessages.join('\n');
             
             if(data.messages) totalMessagesCount = data.messages.length;
         }
@@ -235,6 +251,13 @@
 
                 document.getElementById('globalUnread').style.display = globalHasUnread ? 'inline-block' : 'none';
 
+                // Check if selected user is typing
+                if (currentSelectedUser && data.typingUsers && data.typingUsers[currentSelectedUser]) {
+                    document.getElementById('fanTypingIndicator').style.display = 'block';
+                } else {
+                    document.getElementById('fanTypingIndicator').style.display = 'none';
+                }
+
                 if(currentSelectedUser) renderChat();
             }
         });
@@ -253,15 +276,7 @@
         document.getElementById('adminTapL').innerText = uData.tapL || 0;
         document.getElementById('adminTapR').innerText = uData.tapR || 0;
         document.getElementById('toggleFeed').checked = uData.showFeed || false;
-        
-        // Show remaining minutes in the input
-        if (uData.timerStart && uData.timerDuration) {
-            const elapsedMins = Math.floor((Date.now() - uData.timerStart) / 60000);
-            const remaining = uData.timerDuration - elapsedMins;
-            document.getElementById('userTimer').value = remaining > 0 ? remaining : 0;
-        } else {
-            document.getElementById('userTimer').value = "";
-        }
+        document.getElementById('userTimer').value = ""; 
 
         renderChat();
         window.dispatchEvent(new Event('forceListRefresh'));
@@ -292,17 +307,35 @@
     }
 
     async function saveChatSettings() {
+        const tMsgText = document.getElementById('tickerMessages').value;
+        const tMsgs = tMsgText.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+
         await window.setDoc(window.doc(window.db, "chat_rooms", "main_chat"), {
             name: document.getElementById('chatName').value || "nucci",
             profileImg: document.getElementById('chatProfileImg').value,
             isVerified: document.getElementById('chatVerified').value === "true",
             status: document.getElementById('chatStatus').value,
-            matchupSlug: document.getElementById('matchupSlug').value
+            matchupSlug: document.getElementById('matchupSlug').value,
+            globalTimer: parseInt(document.getElementById('globalTimer').value) || 7,
+            tickerMessages: tMsgs
         }, { merge: true });
         showToast();
     }
 
     function handleAdminReply(e) { if (e.key === 'Enter') sendAdminReply(); }
+
+    async function handleAdminTyping() {
+        if(!currentSelectedUser) return;
+        await window.updateDoc(window.doc(window.db, "chat_rooms", "main_chat"), { 
+            [`adminTyping`]: true 
+        });
+        clearTimeout(adminTypingTimeout);
+        adminTypingTimeout = setTimeout(async () => {
+            await window.updateDoc(window.doc(window.db, "chat_rooms", "main_chat"), { 
+                [`adminTyping`]: false 
+            });
+        }, 1500);
+    }
 
     async function sendAdminReply() {
         if(!currentSelectedUser) return;
@@ -315,7 +348,10 @@
         let existingMsgs = snap.data().messages || [];
         existingMsgs.push(newMsg);
         
-        await window.updateDoc(window.doc(window.db, "chat_rooms", "main_chat"), { messages: existingMsgs });
+        await window.updateDoc(window.doc(window.db, "chat_rooms", "main_chat"), { 
+            messages: existingMsgs,
+            adminTyping: false
+        });
         input.value = '';
     }
 
@@ -350,20 +386,14 @@
         if(!currentSelectedUser) return;
         const mins = parseInt(document.getElementById('userTimer').value);
         
-        if (isNaN(mins) || mins <= 0) {
-            // Remove timer
-            await window.updateDoc(window.doc(window.db, "chat_rooms", "main_chat"), { 
-                [`userData.${currentSelectedUser}.timerStart`]: null,
-                [`userData.${currentSelectedUser}.timerDuration`]: null
-            });
-        } else {
-            // Set new timer
-            await window.updateDoc(window.doc(window.db, "chat_rooms", "main_chat"), { 
-                [`userData.${currentSelectedUser}.timerStart`]: Date.now(),
-                [`userData.${currentSelectedUser}.timerDuration`]: mins
-            });
-        }
+        if (isNaN(mins) || mins <= 0) return;
+
+        await window.updateDoc(window.doc(window.db, "chat_rooms", "main_chat"), { 
+            [`userData.${currentSelectedUser}.timerStart`]: Date.now(),
+            [`userData.${currentSelectedUser}.timerDuration`]: mins
+        });
         showToast();
+        document.getElementById('userTimer').value = "";
     }
 </script>
 </body>
