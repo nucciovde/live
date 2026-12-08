@@ -23,7 +23,6 @@
       window.firebaseReady = true; window.dispatchEvent(new Event('firebaseLoaded'));
     </script>
     <style>
-        /* Prevent text highlighting to make it feel like an app */
         * { user-select: none; -webkit-user-select: none; }
         input, textarea { user-select: text; -webkit-user-select: text; }
         
@@ -56,7 +55,7 @@
         
         .fan-stats { display: flex; gap: 15px; font-size: 12px; color: #8C7C6B; background: #F5F5F0; padding: 8px 12px; border-radius: 5px; align-items: center;}
         .fan-stats span { font-weight: bold; color: #4A3F35; }
-        .timer-input { padding: 6px; font-size: 13px; border-radius: 4px; border: 1px solid #E0DCD3; outline: none; cursor: pointer; }
+        .timer-input { padding: 6px; font-size: 13px; border-radius: 4px; border: 1px solid #E0DCD3; outline: none; cursor: pointer; width: 80px; }
 
         .chat-messages { flex-grow: 1; padding: 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
         .msg { padding: 10px 15px; border-radius: 12px; max-width: 80%; font-size: 14px; }
@@ -68,7 +67,6 @@
         .q-input-row input { padding: 8px; font-size: 12px; }
         .q-input-row button { background: #8C7C6B; color: white; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer; font-size: 12px; white-space: nowrap; }
         
-        /* Toggle Switch */
         .switch { position: relative; display: inline-block; width: 40px; height: 20px; }
         .switch input { opacity: 0; width: 0; height: 0; }
         .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #ccc; transition: .4s; border-radius: 20px; }
@@ -121,12 +119,10 @@
         <button class="btn-save" onclick="saveChatSettings()">Save Global Settings</button>
 
         <div class="admin-split">
-            <!-- Left: Users -->
             <div class="user-sidebar" id="userList">
                 <div style="padding: 15px; color: #8C7C6B; font-size: 12px; text-align: center;">Waiting for users...</div>
             </div>
             
-            <!-- Right: Chat -->
             <div class="chat-window">
                 <div class="chat-header">
                     <div class="header-top">
@@ -140,7 +136,7 @@
                             <label class="switch"><input type="checkbox" id="toggleFeed" onchange="toggleUserFeed()"><span class="slider"></span></label>
                         </div>
                         <div style="display:flex; align-items:center; gap:5px; margin-left: 10px;">
-                            Timer: <input type="time" id="userTimer" class="timer-input" onchange="setUserTimer()">
+                            Timer (Minutes): <input type="number" id="userTimer" class="timer-input" min="1" placeholder="e.g. 15" onchange="setUserTimer()">
                         </div>
                     </div>
                 </div>
@@ -170,7 +166,7 @@
     let allMessages = [];
     let unreadMessages = {};
     let allUsersData = {};
-    let knownUsers = new Set(); // Tracks who is new in this session
+    let knownUsers = new Set(); 
     let totalMessagesCount = 0;
 
     window.addEventListener('firebaseLoaded', async () => {
@@ -193,7 +189,6 @@
             document.getElementById('chatVerified').value = data.isVerified ? "true" : "false";
             document.getElementById('matchupSlug').value = data.matchupSlug || "";
             
-            // Count initial messages so we don't trigger red dot for old messages
             if(data.messages) totalMessagesCount = data.messages.length;
         }
 
@@ -203,7 +198,6 @@
                 const msgs = data.messages || [];
                 allUsersData = data.userData || {};
 
-                // Check for new incoming messages
                 if (msgs.length > totalMessagesCount) {
                     const newMsgs = msgs.slice(totalMessagesCount);
                     newMsgs.forEach(m => {
@@ -213,7 +207,7 @@
                     });
                     totalMessagesCount = msgs.length;
                 } else if (msgs.length < totalMessagesCount) {
-                     totalMessagesCount = msgs.length; // Handle deleted messages
+                     totalMessagesCount = msgs.length;
                 }
                 allMessages = msgs;
 
@@ -248,8 +242,6 @@
 
     function selectUser(username) {
         currentSelectedUser = username;
-        
-        // Clear unread and NEW status
         delete unreadMessages[username];
         knownUsers.add(username);
 
@@ -257,20 +249,24 @@
         document.getElementById('adminInputArea').style.display = 'flex';
         document.getElementById('fanStats').style.display = 'flex';
         
-        // Set toggles/stats
         const uData = allUsersData[username] || {};
         document.getElementById('adminTapL').innerText = uData.tapL || 0;
         document.getElementById('adminTapR').innerText = uData.tapR || 0;
         document.getElementById('toggleFeed').checked = uData.showFeed || false;
-        document.getElementById('userTimer').value = uData.timerEnd || "";
+        
+        // Show remaining minutes in the input
+        if (uData.timerStart && uData.timerDuration) {
+            const elapsedMins = Math.floor((Date.now() - uData.timerStart) / 60000);
+            const remaining = uData.timerDuration - elapsedMins;
+            document.getElementById('userTimer').value = remaining > 0 ? remaining : 0;
+        } else {
+            document.getElementById('userTimer').value = "";
+        }
 
         renderChat();
-        
-        // Force UI refresh for the list so red dots and NEW tags disappear immediately
         window.dispatchEvent(new Event('forceListRefresh'));
     }
 
-    // Add a listener to manually refresh the list UI when selecting a user
     window.addEventListener('forceListRefresh', () => {
         document.querySelectorAll('.user-item').forEach(el => {
             const name = el.querySelector('span').innerText.split(' ')[0];
@@ -352,10 +348,21 @@
 
     async function setUserTimer() {
         if(!currentSelectedUser) return;
-        const timeVal = document.getElementById('userTimer').value;
-        await window.updateDoc(window.doc(window.db, "chat_rooms", "main_chat"), { 
-            [`userData.${currentSelectedUser}.timerEnd`]: timeVal
-        });
+        const mins = parseInt(document.getElementById('userTimer').value);
+        
+        if (isNaN(mins) || mins <= 0) {
+            // Remove timer
+            await window.updateDoc(window.doc(window.db, "chat_rooms", "main_chat"), { 
+                [`userData.${currentSelectedUser}.timerStart`]: null,
+                [`userData.${currentSelectedUser}.timerDuration`]: null
+            });
+        } else {
+            // Set new timer
+            await window.updateDoc(window.doc(window.db, "chat_rooms", "main_chat"), { 
+                [`userData.${currentSelectedUser}.timerStart`]: Date.now(),
+                [`userData.${currentSelectedUser}.timerDuration`]: mins
+            });
+        }
         showToast();
     }
 </script>
