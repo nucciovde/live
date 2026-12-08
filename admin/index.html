@@ -43,11 +43,13 @@
         
         .admin-split { display: flex; gap: 20px; height: 600px; margin-top: 20px; }
         .user-sidebar { width: 250px; background: #F9F7F1; border: 1px solid #E0DCD3; border-radius: 8px; overflow-y: auto; display: flex; flex-direction: column; }
-        .user-item { padding: 15px; border-bottom: 1px solid #E0DCD3; cursor: pointer; transition: 0.2s; display: flex; justify-content: space-between; align-items: center;}
+        .user-item { padding: 15px; border-bottom: 1px solid #E0DCD3; cursor: pointer; transition: 0.2s; display: flex; flex-direction: column; gap: 4px;}
         .user-item:hover { background: #E0DCD3; }
         .user-item.active { background: #C5A880; color: white; font-weight: bold; }
+        .user-top-row { display: flex; justify-content: space-between; align-items: center; width: 100%;}
         .unread-dot { width: 10px; height: 10px; background: #dc2626; border-radius: 50%; }
-        .new-tag { background: #10b981; color: white; font-size: 9px; padding: 2px 5px; border-radius: 4px; font-weight: bold; margin-left: 5px;}
+        .new-tag { background: #10b981; color: white; font-size: 9px; padding: 2px 5px; border-radius: 4px; font-weight: bold;}
+        .fan-code { font-size: 11px; color: #8C7C6B; font-family: monospace;}
 
         .chat-window { flex-grow: 1; display: flex; flex-direction: column; background: #F9F7F1; border: 1px solid #E0DCD3; border-radius: 8px; overflow: hidden; position: relative;}
         .chat-header { padding: 15px; border-bottom: 1px solid #E0DCD3; background: #FFFDF5; display: flex; flex-direction: column; gap: 10px; }
@@ -104,7 +106,7 @@
 
         <div class="grid-3">
             <div class="input-group">
-                <label>Status</label>
+                <label>Dot Status</label>
                 <select id="chatStatus">
                     <option value="active">Active (Green)</option>
                     <option value="away">Away (Yellow)</option>
@@ -112,10 +114,8 @@
                 </select>
             </div>
             <div class="input-group">
-                <label>Global Feed Matchup (Default)</label>
-                <select id="matchupSlug">
-                    <option value="">-- No Feed --</option>
-                </select>
+                <label>Custom Subtitle (Under Name)</label>
+                <input type="text" id="chatSubtitle" placeholder="e.g., Official Chat">
             </div>
             <div class="input-group">
                 <label>Global Default Timer (Mins)</label>
@@ -123,9 +123,17 @@
             </div>
         </div>
 
-        <div class="input-group">
-            <label>Feed Ticker Messages (One per line: Username | Message)</label>
-            <textarea id="tickerMessages" placeholder="Fan123 | This is amazing!&#10;Fan456 | nucci is the best!"></textarea>
+        <div class="grid-2">
+            <div class="input-group">
+                <label>Global Feed Matchup (Default)</label>
+                <select id="matchupSlug">
+                    <option value="">-- No Feed --</option>
+                </select>
+            </div>
+            <div class="input-group">
+                <label>Feed Ticker (Username | Message)</label>
+                <textarea id="tickerMessages" placeholder="nucci | Are you ready?&#10;fan1 | I love this!"></textarea>
+            </div>
         </div>
 
         <button class="btn-save" onclick="saveChatSettings()">Save Global Settings</button>
@@ -200,6 +208,7 @@
             document.getElementById('chatName').value = data.name || "nucci";
             document.getElementById('chatProfileImg').value = data.profileImg || "";
             document.getElementById('chatStatus').value = data.status || "active";
+            document.getElementById('chatSubtitle').value = data.subtitle || "Official Fan Chat";
             document.getElementById('chatVerified').value = data.isVerified ? "true" : "false";
             document.getElementById('matchupSlug').value = data.matchupSlug || "";
             document.getElementById('globalTimer').value = data.globalTimer || 7;
@@ -243,8 +252,19 @@
                     if(hasUnread) globalHasUnread = true;
                     
                     const isNew = !knownUsers.has(u);
+                    const uData = allUsersData[u] || {};
+                    const fanCode = uData.fanCode || "No Code";
 
-                    div.innerHTML = `<span>${u} ${isNew ? '<span class="new-tag">NEW</span>' : ''}</span> ${hasUnread ? '<div class="unread-dot"></div>' : ''}`;
+                    div.innerHTML = `
+                        <div class="user-top-row">
+                            <span>${u}</span> 
+                            <div style="display:flex; gap:5px; align-items:center;">
+                                ${isNew ? '<span class="new-tag">NEW</span>' : ''}
+                                ${hasUnread ? '<div class="unread-dot"></div>' : ''}
+                            </div>
+                        </div>
+                        <div class="fan-code">${fanCode}</div>
+                    `;
                     div.onclick = () => selectUser(u);
                     list.appendChild(div);
                 });
@@ -283,7 +303,7 @@
 
     window.addEventListener('forceListRefresh', () => {
         document.querySelectorAll('.user-item').forEach(el => {
-            const name = el.querySelector('span').innerText.split(' ')[0];
+            const name = el.querySelector('.user-top-row span').innerText;
             el.classList.toggle('active', name === currentSelectedUser);
             if(name === currentSelectedUser) {
                 const newTag = el.querySelector('.new-tag');
@@ -314,6 +334,7 @@
             profileImg: document.getElementById('chatProfileImg').value,
             isVerified: document.getElementById('chatVerified').value === "true",
             status: document.getElementById('chatStatus').value,
+            subtitle: document.getElementById('chatSubtitle').value,
             matchupSlug: document.getElementById('matchupSlug').value,
             globalTimer: parseInt(document.getElementById('globalTimer').value) || 7,
             tickerMessages: tMsgs
