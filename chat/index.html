@@ -31,10 +31,10 @@
         html, body { height: 100%; height: 100dvh; overflow: hidden; background: #0a1128; font-family: 'Inter', sans-serif; touch-action: manipulation; }
         body { display: flex; justify-content: center; align-items: center; }
 
-        /* BEAUTIFUL ANIMATED BUBBLE BACKGROUND */
+        /* MULTI-COLORED BUBBLE BACKGROUND */
         .bubble-bg { position: fixed; inset: 0; z-index: 0; overflow: hidden; background: linear-gradient(135deg, #0a1128, #1e1b4b); }
-        .bubble { position: absolute; bottom: -100px; background: rgba(197, 168, 128, 0.15); border-radius: 50%; animation: floatUpBg infinite ease-in; }
-        @keyframes floatUpBg { 0% { transform: translateY(0) scale(1); opacity: 0; } 50% { opacity: 1; } 100% { transform: translateY(-100vh) scale(1.5); opacity: 0; } }
+        .bubble { position: absolute; bottom: -100px; border-radius: 50%; animation: floatUpBg infinite ease-in; opacity: 0;}
+        @keyframes floatUpBg { 0% { transform: translateY(0) scale(0.8); opacity: 0; } 50% { opacity: 0.6; } 100% { transform: translateY(-110vh) scale(1.2); opacity: 0; } }
         
         /* TERMS MODAL */
         .terms-modal { position: fixed; inset: 0; background: rgba(10, 17, 40, 0.95); z-index: 9999; display: none; justify-content: center; align-items: center; padding: 20px; }
@@ -53,8 +53,24 @@
         @keyframes spin { 100% { transform: rotate(360deg); } }
         .loading-text { font-family: 'Caveat', cursive; font-size: 32px; color: #C5A880; transition: opacity 0.3s; text-align: center;}
 
-        .app-wrapper { position: relative; z-index: 10; width: 100%; max-width: 500px; height: 100%; height: 100dvh; display: flex; flex-direction: column; background: transparent; overflow: hidden; }
+        /* LOCKED HEIGHT FOR CHAT */
+        .app-wrapper { position: relative; z-index: 10; width: 100%; max-width: 500px; height: 100%; height: 100dvh; display: none; flex-direction: column; background: transparent; overflow: hidden; }
         
+        /* PINNED HEADER */
+        .chat-header { background: rgba(10, 17, 40, 0.85); backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px); padding: 15px 20px; border-bottom: 1px solid rgba(255,255,255,0.1); display: flex; align-items: center; justify-content: space-between; z-index: 20; flex-shrink: 0; }
+        .artist-info { display: flex; align-items: center; gap: 15px; }
+        .artist-avatar { width: 50px; height: 50px; border-radius: 50%; background: linear-gradient(135deg, #C5A880, #E0DCD3); display: flex; justify-content: center; align-items: center; font-size: 22px; font-weight: bold; color: white; border: 2px solid #C5A880; background-size: cover; background-position: center; }
+        
+        .name-status { display: flex; flex-direction: column; gap: 2px; }
+        .name-row { display: flex; align-items: center; gap: 6px; }
+        .artist-name { font-family: 'Caveat', cursive; font-size: 26px; color: #FFFDF5; font-weight: bold; text-shadow: 0 2px 5px rgba(0,0,0,0.5);}
+        .verified-badge { width: 18px; height: 18px; fill: #1d9bf0; }
+        
+        .countdown-timer { background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); color: #FFFDF5; padding: 6px 12px; border-radius: 15px; font-size: 14px; font-weight: bold; font-family: monospace; letter-spacing: 1px;}
+        .countdown-timer.warning { color: #fca5a5; border-color: #ef4444; background: rgba(220, 38, 38, 0.2); animation: pulseRed 1s infinite alternate; }
+        @keyframes pulseRed { from { opacity: 1; } to { opacity: 0.6; } }
+
+        /* SCROLLABLE MESSAGES */
         .chat-area { flex-grow: 1; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 15px; position: relative; background: transparent; }
         .message-wrapper { display: flex; flex-direction: column; max-width: 80%; animation: popIn 0.3s ease-out;}
         .message-wrapper.user { align-self: flex-end; align-items: flex-end; }
@@ -70,31 +86,19 @@
         .message-time { font-size: 10px; opacity: 0.8; margin-top: 4px; font-weight: bold; color: #E0DCD3; text-shadow: 0 1px 2px rgba(0,0,0,0.5);}
         .message-wrapper.artist .message-time { color: #8C7C6B; text-shadow: none; }
 
-        .chat-header { background: rgba(10, 17, 40, 0.85); backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px); padding: 15px 20px; border-bottom: 1px solid rgba(255,255,255,0.1); display: flex; align-items: center; justify-content: space-between; z-index: 20; flex-shrink: 0; }
-        .artist-info { display: flex; align-items: center; gap: 15px; }
-        .artist-avatar { width: 50px; height: 50px; border-radius: 50%; background: linear-gradient(135deg, #C5A880, #E0DCD3); display: flex; justify-content: center; align-items: center; font-size: 22px; font-weight: bold; color: white; border: 2px solid #C5A880; background-size: cover; background-position: center; }
-        
-        .name-status { display: flex; flex-direction: column; gap: 2px; }
-        .name-row { display: flex; align-items: center; gap: 6px; }
-        .artist-name { font-family: 'Caveat', cursive; font-size: 26px; color: #FFFDF5; font-weight: bold; text-shadow: 0 2px 5px rgba(0,0,0,0.5);}
-        .verified-badge { width: 18px; height: 18px; fill: #1d9bf0; }
-        
-        .countdown-timer { background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); color: #FFFDF5; padding: 6px 12px; border-radius: 15px; font-size: 14px; font-weight: bold; font-family: monospace; letter-spacing: 1px;}
-        .countdown-timer.warning { color: #fca5a5; border-color: #ef4444; background: rgba(220, 38, 38, 0.2); animation: pulseRed 1s infinite alternate; }
-        @keyframes pulseRed { from { opacity: 1; } to { opacity: 0.6; } }
-
         .typing-indicator { font-size: 12px; color: #E0DCD3; padding: 0 20px 5px 20px; display: none; font-style: italic; text-shadow: 0 1px 2px rgba(0,0,0,0.5); }
 
+        /* PINNED FOOTER */
         .chat-footer { padding: 10px 15px; padding-bottom: max(10px, env(safe-area-inset-bottom)); background: rgba(10, 17, 40, 0.85); backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px); border-top: 1px solid rgba(255,255,255,0.1); display: flex; gap: 10px; flex-shrink: 0; align-items: center; z-index: 20;}
         .btn-feed-toggle { background: #C5A880; color: white; border: none; width: 45px; height: 45px; border-radius: 50%; display: flex; justify-content: center; align-items: center; cursor: pointer; font-size: 20px; flex-shrink: 0;}
         .chat-input { flex-grow: 1; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); border-radius: 20px; padding: 12px 15px; color: white; font-family: 'Inter', sans-serif; outline: none; font-size: 16px; }
         .chat-input::placeholder { color: rgba(255,255,255,0.5); }
         .btn-send { background: #C5A880; color: white; border: none; width: 45px; height: 45px; border-radius: 50%; display: flex; justify-content: center; align-items: center; cursor: pointer; font-size: 18px; flex-shrink: 0;}
 
-        /* SLIDE-OUT FEED */
-        .feed-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); display: none; z-index: 500; }
-        .feed-overlay.active { display: block; }
-        .feed-drawer { position: fixed; top: 0; left: -100%; width: 90%; max-width: 400px; height: 100%; height: 100dvh; background: #FFFDF5; z-index: 501; transition: left 0.3s ease; box-shadow: 5px 0 15px rgba(0,0,0,0.1); display: flex; flex-direction: column; }
+        /* SLIDE-OUT FEED (NO DIMMING) */
+        .feed-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.4); display: none; z-index: 500; pointer-events: none;}
+        .feed-overlay.active { display: block; pointer-events: auto;}
+        .feed-drawer { position: fixed; top: 0; left: -100%; width: 90%; max-width: 400px; height: 100%; height: 100dvh; background: #FFFDF5; z-index: 501; transition: left 0.3s ease; box-shadow: 5px 0 15px rgba(0,0,0,0.2); display: flex; flex-direction: column; }
         .feed-drawer.active { left: 0; }
         .feed-drawer-header { padding: 10px 15px; background: #C5A880; color: white; display: flex; flex-direction: column; gap: 10px;}
         .feed-top-bar { display: flex; justify-content: space-between; align-items: center; }
@@ -107,7 +111,7 @@
         .feed-ticker-wrap { background: rgba(0,0,0,0.2); padding: 8px; border-radius: 6px; overflow: hidden; font-size: 11px; color: #FFFDF5; height: 36px; display: flex; align-items: center;}
         .feed-ticker-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; width: 100%; line-height: 1.2; animation: slideUpTick 0.5s ease-out;}
         @keyframes slideUpTick { from { transform: translateY(100%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
-        .rainbow-username { color: #FFD700; font-weight: bold; font-family: sans-serif; }
+        .rainbow-username { background: linear-gradient(90deg, #FFD700, #FF8C00); -webkit-background-clip: text; -webkit-text-fill-color: transparent; font-weight: bold; font-family: sans-serif; }
 
         .feed-content { flex-grow: 1; padding: 15px; display: flex; flex-direction: row; gap: 10px; justify-content: center; align-items: center; position: relative; background: #F5F5F0; }
         .race-container { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); height: 75vh; width: 30px; display: flex; justify-content: space-between; align-items: flex-end; z-index: 5; pointer-events: none; }
@@ -172,7 +176,7 @@
         <p id="expiredText">Your chat session has ended. Please wait for nucci to start a new one.</p>
     </div>
 
-    <div class="app-wrapper" id="appWrapper" style="display: none;">
+    <div class="app-wrapper" id="appWrapper">
         
         <div class="chat-header">
             <div class="artist-info">
@@ -209,8 +213,8 @@
                 <button class="close-feed" onclick="toggleFeed()">✕</button>
             </div>
             <div class="feed-buttons">
-                <button class="feed-btn" onclick="alert('Joined feed!')">Join</button>
-                <button class="feed-btn" onclick="alert('Rewards coming soon!')">Rewards</button>
+                <button class="feed-btn" onclick="alert(t.joinMsg)">Join</button>
+                <button class="feed-btn" onclick="alert(t.rewardsMsg)">Rewards</button>
             </div>
             <div class="feed-ticker-wrap" id="feedTickerWrap">
                 <div class="feed-ticker-line" id="feedTickerLine">Welcome to the feed!</div>
@@ -253,7 +257,6 @@
         localStorage.setItem('fanIdentity', username);
     }
 
-    // LANGUAGE DETECTION & TRANSLATIONS
     const isSerbian = navigator.language.startsWith('sr');
     const t = {
         load: isSerbian ? ["Povezivanje...", "Veza uspostavljena...", "Iniciranje...", "Priprema..."] : ["Connecting...", "Connection established...", "Initiating...", "Arranging..."],
@@ -266,18 +269,22 @@
         feedTitle: isSerbian ? "Ekskluzivni Feed" : "Exclusive Feed",
         join: isSerbian ? "Pridruži se" : "Join",
         rewards: isSerbian ? "Nagrade" : "Rewards",
-        typing: isSerbian ? "nucci kuca..." : "nucci is typing..."
+        typing: isSerbian ? "nucci kuca..." : "nucci is typing...",
+        joinMsg: isSerbian ? "Žao nam je, trenutno ne možete da se pridružite razgovoru." : "Sorry, you cannot join live conversation at the moment.",
+        rewardsMsg: isSerbian ? "Povežite se sa Fanbook-om da proverite i pristupite nagradama." : "Connect to Fanbook to check and access rewards."
     };
 
-    // CREATE ANIMATED BUBBLES
+    // CREATE MULTI-COLORED BUBBLES
     const bubbleBg = document.getElementById('bubbleBg');
-    for (let i = 0; i < 15; i++) {
+    const bubbleColors = ['rgba(197, 168, 128, 0.3)', 'rgba(59, 130, 246, 0.3)', 'rgba(236, 72, 153, 0.3)', 'rgba(16, 185, 129, 0.3)', 'rgba(139, 92, 246, 0.3)'];
+    for (let i = 0; i < 20; i++) {
         let b = document.createElement('div');
         b.className = 'bubble';
         let size = Math.random() * 80 + 20;
         b.style.width = size + 'px';
         b.style.height = size + 'px';
         b.style.left = Math.random() * 100 + '%';
+        b.style.background = bubbleColors[Math.floor(Math.random() * bubbleColors.length)];
         b.style.animationDuration = Math.random() * 10 + 10 + 's';
         b.style.animationDelay = Math.random() * 5 + 's';
         bubbleBg.appendChild(b);
@@ -292,7 +299,6 @@
     let tickerInterval = null;
 
     window.addEventListener('firebaseLoaded', async () => {
-        // Apply Language to UI
         document.getElementById('termsTitle').innerText = t.termsTitle;
         document.getElementById('termsText').innerText = t.termsText;
         document.getElementById('termsLabel').innerText = t.termsLabel;
@@ -322,7 +328,6 @@
         if (snap.exists()) {
             chatData = snap.data();
             
-            // Auto-assign 7-minute timer if new
             const myData = chatData.userData && chatData.userData[username] ? chatData.userData[username] : {};
             if (!myData.timerStart) {
                 const defaultMins = chatData.globalTimer || 7;
@@ -346,7 +351,6 @@
             
             updateStatusDot(chatData.status || 'active');
 
-            // Setup Feed Ticker
             if (chatData.tickerMessages && chatData.tickerMessages.length > 0) {
                 let tIdx = 0;
                 if(tickerInterval) clearInterval(tickerInterval);
@@ -359,7 +363,7 @@
                     tickerEl.offsetHeight; 
                     tickerEl.style.animation = 'slideUpTick 0.5s ease-out';
                     tIdx = (tIdx + 1) % chatData.tickerMessages.length;
-                    tickerInterval = setTimeout(showTick, Math.random() * (300000 - 60000) + 60000); // 1 to 5 mins
+                    tickerInterval = setTimeout(showTick, Math.random() * (300000 - 60000) + 60000); 
                 };
                 showTick();
             }
@@ -445,7 +449,14 @@
         setTimeout(() => {
             clearInterval(loadInterval);
             document.getElementById('loadingScreen').classList.add('hide');
-            document.getElementById('termsModal').style.display = 'flex';
+            
+            // Only show terms if they haven't accepted before
+            if(localStorage.getItem('termsAccepted') !== 'true') {
+                document.getElementById('termsModal').style.display = 'flex';
+            } else {
+                document.getElementById('appWrapper').style.display = 'flex';
+            }
+            
             setTimeout(() => document.getElementById('loadingScreen').style.display = 'none', 500);
         }, 7000); 
     });
@@ -470,6 +481,7 @@
     }
 
     function acceptTerms() {
+        localStorage.setItem('termsAccepted', 'true');
         document.getElementById('termsModal').style.display = 'none';
         document.getElementById('appWrapper').style.display = 'flex';
     }
@@ -493,15 +505,25 @@
             document.getElementById('card-1').style.backgroundImage = `url('${finalLeftImg}')`;
             document.getElementById('card-2').style.backgroundImage = `url('${finalRightImg}')`;
 
+            // Start Global Count Sync
             let g1 = currentMatchup.globalCount1 || 5000;
             let g2 = currentMatchup.globalCount2 || 5000;
-            setInterval(() => {
-                let add1 = Math.floor(Math.random() * 50) + 20;
-                let add2 = Math.floor(Math.random() * 50) + 20;
+            document.getElementById('count-1').innerText = g1.toLocaleString();
+            document.getElementById('count-2').innerText = g2.toLocaleString();
+
+            setInterval(async () => {
+                let add1 = Math.floor(Math.random() * 5) + 1;
+                let add2 = Math.floor(Math.random() * 5) + 1;
                 g1 += add1; g2 += add2;
                 document.getElementById('count-1').innerText = g1.toLocaleString();
                 document.getElementById('count-2').innerText = g2.toLocaleString();
-            }, 100);
+                
+                // Sync to DB so it doesn't reset
+                await window.updateDoc(window.doc(window.db, "matchups", slug), {
+                    globalCount1: window.increment(add1),
+                    globalCount2: window.increment(add2)
+                });
+            }, 3000);
 
             document.getElementById('user-1').innerText = uCount1.toLocaleString();
             document.getElementById('user-2').innerText = uCount2.toLocaleString();
