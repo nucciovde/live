@@ -70,10 +70,25 @@
         
         .avatar-wrap { position: relative; width: 50px; height: 50px; }
         .artist-avatar { width: 50px; height: 50px; border-radius: 50%; background: linear-gradient(135deg, #C5A880, #E0DCD3); display: flex; justify-content: center; align-items: center; font-size: 22px; font-weight: bold; color: white; border: 2px solid #C5A880; background-size: cover; background-position: center; }
-        .status-dot { position: absolute; bottom: 2px; right: 2px; width: 8px; height: 8px; border-radius: 50%; border: 1px solid rgba(10, 17, 40, 0.8); opacity: 0.9; }
-        .status-dot.active { background: #10b981; box-shadow: 0 0 5px #10b981; }
-        .status-dot.away { background: #f59e0b; box-shadow: 0 0 5px #f59e0b; }
-        .status-dot.offline { background: #ef4444; box-shadow: 0 0 5px #ef4444; }
+        
+        /* TINY BLINKING DOT */
+        .status-dot { 
+            position: absolute; 
+            bottom: 2px; 
+            right: 2px; 
+            width: 6px; 
+            height: 6px; 
+            border-radius: 50%; 
+            border: 1px solid rgba(10, 17, 40, 0.9); 
+            animation: blinkDot 1.5s infinite alternate;
+        }
+        @keyframes blinkDot {
+            0% { opacity: 0.4; transform: scale(0.8); box-shadow: 0 0 0 transparent; }
+            100% { opacity: 1; transform: scale(1.1); box-shadow: 0 0 6px currentColor; }
+        }
+        .status-dot.active { background: #10b981; color: #10b981; }
+        .status-dot.away { background: #f59e0b; color: #f59e0b; }
+        .status-dot.offline { background: #ef4444; color: #ef4444; }
         
         .name-status { display: flex; flex-direction: column; gap: 2px; }
         .name-row { display: flex; align-items: center; gap: 6px; }
@@ -112,9 +127,12 @@
         /* PREMIUM BOTTOM DOCK */
         .bottom-dock { flex-shrink: 0; padding: 15px 20px; padding-bottom: max(15px, env(safe-area-inset-bottom)); background: rgba(10, 17, 40, 0.95); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-top: 1px solid rgba(255,255,255,0.1); display: flex; align-items: center; justify-content: space-between; z-index: 20;}
         
-        .fan-code-badge { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); padding: 8px 12px; border-radius: 8px; display: flex; flex-direction: column; gap: 2px;}
+        /* UPDATED FAN CODE BADGE WITH EYE ICON */
+        .fan-code-badge { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); padding: 8px 12px; border-radius: 8px; display: flex; flex-direction: column; gap: 2px; cursor: pointer; transition: 0.2s;}
+        .fan-code-badge:active { background: rgba(255,255,255,0.1); }
         .fan-code-label { font-size: 9px; color: #94a3b8; text-transform: uppercase; font-weight: bold;}
-        .fan-code-val { font-size: 12px; color: #E0DCD3; font-family: monospace; font-weight: bold;}
+        .fan-code-val { font-size: 12px; color: #E0DCD3; font-family: monospace; font-weight: bold; display: flex; align-items: center; gap: 6px;}
+        .eye-icon { width: 14px; height: 14px; fill: #C5A880; }
 
         .btn-feed-toggle { background: #C5A880; color: white; border: none; padding: 10px 20px; border-radius: 10px; display: none; justify-content: center; align-items: center; cursor: pointer; font-size: 14px; font-weight: bold; box-shadow: 0 4px 10px rgba(197,168,128,0.3);}
         .btn-feed-toggle:active { transform: scale(0.95); }
@@ -233,7 +251,7 @@
                 <div class="countdown-timer" id="countdownTimer" style="display:none;">00:00</div>
             </div>
 
-            <!-- NEW: Static Input Bar at Top -->
+            <!-- TINY STATIC INPUT BAR AT TOP -->
             <div class="top-input-bar">
                 <input type="text" class="chat-input" id="chatInput" placeholder="Type a message..." maxlength="150" onkeypress="handleEnter(event)" oninput="handleFanTyping()">
                 <button class="btn-send" onclick="sendUserMessage()">➤</button>
@@ -244,11 +262,14 @@
         <div class="chat-area" id="chatArea"></div>
         <div class="typing-indicator" id="adminTypingIndicator">nucci is typing...</div>
 
-        <!-- PREMIUM BOTTOM DOCK -->
+        <!-- PREMIUM BOTTOM DOCK WITH EYE TOGGLE -->
         <div class="bottom-dock">
-            <div class="fan-code-badge">
+            <div class="fan-code-badge" onclick="toggleFanCode()">
                 <span class="fan-code-label">Fan Code</span>
-                <span class="fan-code-val" id="dockFanCode">...</span>
+                <span class="fan-code-val">
+                    <span id="dockFanCode">...</span>
+                    <svg id="eyeIcon" class="eye-icon" viewBox="0 0 24 24"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>
+                </span>
             </div>
             <button class="btn-feed-toggle" id="feedBtn" onclick="toggleFeed()">Exclusive Feed</button>
         </div>
@@ -324,6 +345,31 @@
         localStorage.setItem('fanCode', fanCode);
     }
 
+    let isCodeVisible = false;
+
+    // MASK FAN CODE FOR DISPLAY
+    function getMaskedCode(code) {
+        if(code.length === 15) {
+            return `${code.substring(0,3)}-•••-•••-${code.substring(12,15)}`;
+        }
+        return code;
+    }
+
+    function toggleFanCode() {
+        isCodeVisible = !isCodeVisible;
+        const displayEl = document.getElementById('dockFanCode');
+        const eyeSvg = document.getElementById('eyeIcon');
+        if (isCodeVisible) {
+            displayEl.innerText = fanCode;
+            // Eye Off Icon
+            eyeSvg.innerHTML = '<path d="M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92c1.51-1.26 2.7-2.89 3.43-4.75-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46C3.08 8.3 1.78 10.02 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2zm4.31-.78l3.15 3.15.02-.16c0-1.66-1.34-3-3-3l-.17.01z"/>';
+        } else {
+            displayEl.innerText = getMaskedCode(fanCode);
+            // Eye On Icon
+            eyeSvg.innerHTML = '<path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/>';
+        }
+    }
+
     const isSerbian = navigator.language.startsWith('sr');
     const t = {
         load: isSerbian ? ["Povezivanje...", "Veza uspostavljena...", "Iniciranje...", "Priprema..."] : ["Connecting...", "Connection established...", "Initiating...", "Arranging..."],
@@ -389,8 +435,8 @@
         document.getElementById('termsLabel').innerText = t.termsLabel;
         document.getElementById('btnAgree').innerText = t.btnAgree;
         document.getElementById('codeTitle').innerText = t.codeTitle;
-        document.getElementById('fanCodeDisplay').innerText = fanCode;
-        document.getElementById('dockFanCode').innerText = fanCode;
+        document.getElementById('fanCodeDisplay').innerText = fanCode; // FULL CODE
+        document.getElementById('dockFanCode').innerText = getMaskedCode(fanCode); // MASKED CODE
         document.getElementById('expiredTitle').innerText = t.expiredTitle;
         document.getElementById('expiredText').innerText = t.expiredText;
         document.getElementById('feedTitle').innerText = t.feedTitle;
