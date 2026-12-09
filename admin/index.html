@@ -3,10 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Chat Admin</title>
+    <title>Super Admin Dashboard</title>
     <script type="module">
       import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
-      import { getFirestore, doc, getDoc, setDoc, collection, getDocs, onSnapshot, updateDoc, increment } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+      import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, getDocs, addDoc, onSnapshot, query, orderBy, increment } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
       
       const firebaseConfig = { 
           apiKey: "AIzaSyBEqRVYykZiYnH6R1FdZDQ5XtkCRb5EsIw", 
@@ -18,178 +18,263 @@
       };
       const app = initializeApp(firebaseConfig); 
       window.db = getFirestore(app);
-      window.doc = doc; window.getDoc = getDoc; window.setDoc = setDoc; 
-      window.collection = collection; window.getDocs = getDocs; window.onSnapshot = onSnapshot; window.updateDoc = updateDoc; window.increment = increment;
+      window.doc = doc; window.getDoc = getDoc; window.setDoc = setDoc; window.updateDoc = updateDoc;
+      window.collection = collection; window.getDocs = getDocs; window.addDoc = addDoc; window.onSnapshot = onSnapshot;
+      window.query = query; window.orderBy = orderBy; window.increment = increment;
       window.firebaseReady = true; window.dispatchEvent(new Event('firebaseLoaded'));
     </script>
     <style>
-        * { user-select: none; -webkit-user-select: none; }
-        input, textarea { user-select: text; -webkit-user-select: text; }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
+        body { background: #2a1b18; color: #4a3b32; padding: 20px; display: flex; justify-content: center; }
+        .container { width: 100%; max-width: 1100px; background: #fdf6e3; padding: 30px; border-radius: 12px; border: 2px solid #d4c4a8; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
         
-        body { background: #F5F5F0; color: #333; font-family: 'Segoe UI', sans-serif; padding: 20px; display: flex; justify-content: center; }
-        .container { width: 100%; max-width: 1000px; background: #FFFDF5; padding: 30px; border-radius: 12px; border: 1px solid #E0DCD3; box-shadow: 0 10px 30px rgba(0,0,0,0.05);}
-        h1 { color: #4A3F35; margin-bottom: 20px; border-bottom: 1px solid #E0DCD3; padding-bottom: 10px; display: flex; justify-content: space-between; align-items: center;}
+        h1 { font-family: 'Caveat', cursive; font-size: 38px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center;}
         
-        .red-dot { width: 12px; height: 12px; background: #dc2626; border-radius: 50%; display: inline-block; margin-left: 10px; animation: pulse 1s infinite alternate;}
-        @keyframes pulse { from { opacity: 1; } to { opacity: 0.4; } }
+        /* TABS */
+        .tabs { display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 2px dashed #d4c4a8; padding-bottom: 10px;}
+        .tab-btn { background: #e0d0c0; color: #4a3b32; border: none; padding: 12px 25px; border-radius: 8px 8px 0 0; font-weight: bold; font-size: 16px; cursor: pointer; transition: 0.2s; opacity: 0.6;}
+        .tab-btn.active { background: #00d2ff; color: #000; opacity: 1; }
         
-        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
-        .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; animation: fadeIn 0.3s; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; }
         .input-group { margin-bottom: 15px; }
-        label { display: block; font-size: 12px; color: #8C7C6B; margin-bottom: 5px; font-weight: bold; text-transform: uppercase; }
-        input, select, textarea { width: 100%; padding: 12px; background: #F9F7F1; border: 1px solid #E0DCD3; border-radius: 8px; color: #333; font-family: inherit; }
-        textarea { resize: vertical; height: 80px; }
-        .btn-save { background: #C5A880; color: white; border: none; padding: 12px; border-radius: 8px; font-weight: bold; cursor: pointer; width: 100%; font-size: 16px; margin-bottom: 10px;}
+        label { display: block; font-size: 12px; font-weight: bold; text-transform: uppercase; margin-bottom: 5px; color: #7a6b62;}
+        input, select, textarea { width: 100%; padding: 12px; background: #fff; border: 2px solid #d4c4a8; border-radius: 8px; color: #4a3b32; font-size: 14px; outline: none;}
+        input:focus, textarea:focus { border-color: #00d2ff; }
+        .btn-save { background: #00d2ff; color: #000; border: none; padding: 15px; border-radius: 8px; font-weight: bold; font-size: 16px; cursor: pointer; width: 100%; margin-bottom: 10px; transition: 0.2s;}
+        .btn-save:hover { background: #00b8e6; }
         
-        .admin-split { display: flex; gap: 20px; height: 600px; margin-top: 20px; }
-        .user-sidebar { width: 250px; background: #F9F7F1; border: 1px solid #E0DCD3; border-radius: 8px; overflow-y: auto; display: flex; flex-direction: column; }
-        .user-item { padding: 15px; border-bottom: 1px solid #E0DCD3; cursor: pointer; transition: 0.2s; display: flex; flex-direction: column; gap: 4px;}
-        .user-item:hover { background: #E0DCD3; }
-        .user-item.active { background: #C5A880; color: white; font-weight: bold; }
+        .section-title { font-family: 'Caveat', cursive; font-size: 28px; margin: 20px 0 10px 0; color: #4a3b32; border-bottom: 1px solid #d4c4a8;}
+        
+        /* CHAT ADMIN STYLES */
+        .admin-split { display: flex; gap: 20px; height: 500px; margin-top: 20px; }
+        .user-sidebar { width: 250px; background: #fff; border: 2px solid #d4c4a8; border-radius: 8px; overflow-y: auto; display: flex; flex-direction: column; }
+        .user-item { padding: 15px; border-bottom: 1px solid #eee; cursor: pointer; transition: 0.2s; display: flex; flex-direction: column; gap: 4px;}
+        .user-item:hover { background: #f0e4d0; }
+        .user-item.active { background: #00d2ff; color: #000; font-weight: bold; }
         .user-top-row { display: flex; justify-content: space-between; align-items: center; width: 100%;}
         .unread-dot { width: 10px; height: 10px; background: #dc2626; border-radius: 50%; }
         .new-tag { background: #10b981; color: white; font-size: 9px; padding: 2px 5px; border-radius: 4px; font-weight: bold;}
-        .fan-code { font-size: 11px; color: #8C7C6B; font-family: monospace;}
-
-        .chat-window { flex-grow: 1; display: flex; flex-direction: column; background: #F9F7F1; border: 1px solid #E0DCD3; border-radius: 8px; overflow: hidden; position: relative;}
-        .chat-header { padding: 15px; border-bottom: 1px solid #E0DCD3; background: #FFFDF5; display: flex; flex-direction: column; gap: 10px; }
-        .header-top { display: flex; justify-content: space-between; align-items: center; }
-        .chat-header h3 { color: #4A3F35; margin: 0; font-size: 16px;}
         
-        .fan-stats { display: flex; gap: 15px; font-size: 12px; color: #8C7C6B; background: #F5F5F0; padding: 8px 12px; border-radius: 5px; align-items: center;}
-        .fan-stats span { font-weight: bold; color: #4A3F35; }
-        .timer-input { padding: 6px; font-size: 13px; border-radius: 4px; border: 1px solid #E0DCD3; outline: none; cursor: pointer; width: 80px; }
-
+        .chat-window { flex-grow: 1; display: flex; flex-direction: column; background: #fff; border: 2px solid #d4c4a8; border-radius: 8px; overflow: hidden; position: relative;}
+        .chat-header { padding: 15px; border-bottom: 1px solid #d4c4a8; background: #fdf6e3; display: flex; flex-direction: column; gap: 10px; }
+        .fan-stats { display: flex; gap: 15px; font-size: 12px; align-items: center;}
+        .timer-input { padding: 6px; font-size: 13px; border-radius: 4px; border: 1px solid #d4c4a8; width: 80px; }
         .chat-messages { flex-grow: 1; padding: 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
         .msg { padding: 10px 15px; border-radius: 12px; max-width: 80%; font-size: 14px; }
-        .msg.fan { background: #E0DCD3; color: #333; align-self: flex-start; border-bottom-left-radius: 4px;}
-        .msg.admin { background: #C5A880; color: white; align-self: flex-end; border-bottom-right-radius: 4px;}
+        .msg.fan { background: #f0e4d0; align-self: flex-start; border-bottom-left-radius: 4px;}
+        .msg.admin { background: #00d2ff; color: #000; align-self: flex-end; border-bottom-right-radius: 4px;}
+        .chat-input-area { padding: 15px; border-top: 1px solid #d4c4a8; display: flex; flex-direction: column; gap: 10px; background: #fdf6e3; }
         
-        .typing-indicator { position: absolute; bottom: 80px; left: 20px; font-size: 12px; color: #8C7C6B; font-style: italic; display: none; }
+        /* FANBOOK ADMIN STYLES */
+        .fan-list, .request-list { background: #fff; border: 2px solid #d4c4a8; border-radius: 8px; max-height: 300px; overflow-y: auto;}
+        .list-item { padding: 15px; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; align-items: center;}
+        .list-item:last-child { border-bottom: none; }
+        .code-tag { font-family: monospace; font-weight: bold; font-size: 16px; background: #f0e4d0; padding: 4px 8px; border-radius: 4px;}
+        .numbers-text { font-size: 12px; color: #7a6b62; max-width: 400px; word-wrap: break-word;}
+        .btn-accept { background: #10b981; color: white; border: none; padding: 8px 15px; border-radius: 6px; font-weight: bold; cursor: pointer; margin-right: 5px;}
+        .btn-decline { background: #ef4444; color: white; border: none; padding: 8px 15px; border-radius: 6px; font-weight: bold; cursor: pointer;}
         
-        .chat-input-area { padding: 15px; border-top: 1px solid #E0DCD3; display: flex; flex-direction: column; gap: 10px; background: #FFFDF5; }
-        .q-input-row { display: flex; gap: 10px; align-items: center; background: #F5F5F0; padding: 10px; border-radius: 8px; border: 1px dashed #C5A880; }
-        .q-input-row input { padding: 8px; font-size: 12px; }
-        .q-input-row button { background: #8C7C6B; color: white; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer; font-size: 12px; white-space: nowrap; }
-        
-        .switch { position: relative; display: inline-block; width: 40px; height: 20px; }
-        .switch input { opacity: 0; width: 0; height: 0; }
-        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #ccc; transition: .4s; border-radius: 20px; }
-        .slider:before { position: absolute; content: ""; height: 16px; width: 16px; left: 2px; bottom: 2px; background-color: white; transition: .4s; border-radius: 50%; }
-        input:checked + .slider { background-color: #10b981; }
-        input:checked + .slider:before { transform: translateX(20px); }
-
         .toast { position: fixed; bottom: 20px; right: 20px; background: #10b981; padding: 15px 25px; border-radius: 8px; display: none; color: white; font-weight: bold; z-index: 9999;}
+        .red-dot { width: 12px; height: 12px; background: #dc2626; border-radius: 50%; display: inline-block; margin-left: 10px;}
     </style>
 </head>
 <body>
     <div class="container">
-        <h1>💬 Admin Dashboard <span id="globalUnread" class="red-dot" style="display:none;"></span></h1>
+        <h1>
+            Super Admin Dashboard
+            <span id="globalUnread" class="red-dot" style="display:none;"></span>
+        </h1>
         
-        <div class="grid-3">
-            <div class="input-group">
-                <label>Artist Name</label>
-                <input type="text" id="chatName" placeholder="e.g., nucci" value="nucci">
-            </div>
-            <div class="input-group">
-                <label>Artist Profile Image URL</label>
-                <input type="text" id="chatProfileImg" placeholder="https://...">
-            </div>
-            <div class="input-group">
-                <label>Verified Blue Tick</label>
-                <select id="chatVerified">
-                    <option value="false">No</option>
-                    <option value="true">Yes</option>
-                </select>
-            </div>
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab('chat')">Live Chat Admin</button>
+            <button class="tab-btn" onclick="switchTab('fanbook')">Fanbook Admin <span id="reqCount" style="color:#dc2626;"></span></button>
         </div>
 
-        <div class="grid-3">
-            <div class="input-group">
-                <label>Status Dot Color</label>
-                <select id="chatStatus">
-                    <option value="active">Green (Active)</option>
-                    <option value="away">Yellow (Away)</option>
-                    <option value="offline">Red (Offline)</option>
-                </select>
-            </div>
-            <div class="input-group">
-                <label>Subtitle (Under Artist Name)</label>
-                <input type="text" id="chatSubtitle" placeholder="e.g., Official Fan Chat" value="Official Fan Chat">
-            </div>
-            <div class="input-group">
-                <label>Default Timer (Mins)</label>
-                <input type="number" id="globalTimer" value="7" min="1">
-            </div>
-        </div>
-
-        <div class="grid-2">
-            <div class="input-group">
-                <label>Global Feed Matchup (Default)</label>
-                <select id="matchupSlug">
-                    <option value="">-- No Feed --</option>
-                </select>
-            </div>
-            <div class="input-group">
-                <label>Feed Ticker (Username | Message)</label>
-                <textarea id="tickerMessages" placeholder="nucci | Are you ready?&#10;fan1 | I love this!"></textarea>
-            </div>
-        </div>
-
-        <button class="btn-save" onclick="saveChatSettings()">Save Global Settings</button>
-
-        <div class="admin-split">
-            <div class="user-sidebar" id="userList">
-                <div style="padding: 15px; color: #8C7C6B; font-size: 12px; text-align: center;">Waiting for users...</div>
-            </div>
-            
-            <div class="chat-window">
-                <div class="chat-header">
-                    <div class="header-top">
-                        <h3 id="activeChatHeader">Select a fan to chat</h3>
-                    </div>
-                    <div class="fan-stats" id="fanStats" style="display:none;">
-                        <div>Left Taps: <span id="adminTapL">0</span></div>
-                        <div>Right Taps: <span id="adminTapR">0</span></div>
-                        <div style="display:flex; align-items:center; gap:5px;">
-                            Show Feed: 
-                            <label class="switch"><input type="checkbox" id="toggleFeed" onchange="toggleUserFeed()"><span class="slider"></span></label>
-                        </div>
-                        <div style="display:flex; align-items:center; gap:5px; margin-left: 10px;">
-                            Extend Timer (Mins): <input type="number" id="userTimer" class="timer-input" min="1" placeholder="e.g. 15" onchange="setUserTimer()">
-                        </div>
-                    </div>
+        <!-- ========================================== -->
+        <!-- TAB 1: LIVE CHAT ADMIN                     -->
+        <!-- ========================================== -->
+        <div id="tab-chat" class="tab-content active">
+            <div class="grid-3">
+                <div class="input-group">
+                    <label>Artist Name</label>
+                    <input type="text" id="chatName" value="nucci">
                 </div>
-                <div class="chat-messages" id="adminChatBox"></div>
-                <div class="typing-indicator" id="fanTypingIndicator">Fan is typing...</div>
+                <div class="input-group">
+                    <label>Profile Image URL</label>
+                    <input type="text" id="chatProfileImg" placeholder="https://...">
+                </div>
+                <div class="input-group">
+                    <label>Status Dot</label>
+                    <select id="chatStatus">
+                        <option value="active">Green (Active)</option>
+                        <option value="away">Yellow (Away)</option>
+                        <option value="offline">Red (Offline)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="grid-3">
+                <div class="input-group">
+                    <label>Subtitle (Under Name)</label>
+                    <input type="text" id="chatSubtitle" value="Official Fan Chat">
+                </div>
+                <div class="input-group">
+                    <label>Global Timer (Mins)</label>
+                    <input type="number" id="globalTimer" value="7" min="1">
+                </div>
+                <div class="input-group">
+                    <label>Verified Tick</label>
+                    <select id="chatVerified">
+                        <option value="false">No</option>
+                        <option value="true">Yes</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div class="input-group">
+                    <label>Global Feed Matchup</label>
+                    <select id="matchupSlug">
+                        <option value="">-- No Feed --</option>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <label>Feed Ticker (Username | Message)</label>
+                    <textarea id="tickerMessages" placeholder="nucci | Are you ready?" style="height: 50px;"></textarea>
+                </div>
+            </div>
+
+            <button class="btn-save" onclick="saveChatSettings()">Save Chat Settings</button>
+
+            <div class="admin-split">
+                <div class="user-sidebar" id="userList">
+                    <div style="padding: 15px; text-align: center; color: #7a6b62;">Waiting for users...</div>
+                </div>
                 
-                <div class="chat-input-area" id="adminInputArea" style="display:none;">
-                    <div class="q-input-row">
-                        <input type="text" id="qText" placeholder="Question">
-                        <input type="text" id="qOpt1" placeholder="Option 1 (Yes)">
-                        <input type="text" id="qOpt2" placeholder="Option 2 (No)">
-                        <button onclick="sendPrivateQuestion()">Ask</button>
+                <div class="chat-window">
+                    <div class="chat-header">
+                        <div style="display:flex; justify-content:space-between; align-items:center;">
+                            <h3 id="activeChatHeader" style="font-size: 16px;">Select a fan to chat</h3>
+                        </div>
+                        <div class="fan-stats" id="fanStats" style="display:none;">
+                            <div>Left Taps: <span id="adminTapL">0</span></div>
+                            <div>Right Taps: <span id="adminTapR">0</span></div>
+                            <div style="display:flex; align-items:center; gap:5px;">
+                                Show Feed: <input type="checkbox" id="toggleFeed" onchange="toggleUserFeed()" style="width:auto;">
+                            </div>
+                            <div style="display:flex; align-items:center; gap:5px;">
+                                Extend Timer: <input type="number" id="userTimer" class="timer-input" min="1" placeholder="Mins" onchange="setUserTimer()">
+                            </div>
+                        </div>
                     </div>
-                    <div style="display:flex; gap:10px;">
-                        <input type="text" id="adminReplyInput" placeholder="Type reply..." onkeypress="handleAdminReply(event)" oninput="handleAdminTyping()" style="flex-grow:1;">
-                        <button class="btn-save" style="width:auto; margin:0; padding:10px 20px;" onclick="sendAdminReply()">Send</button>
+                    <div class="chat-messages" id="adminChatBox"></div>
+                    
+                    <div class="chat-input-area" id="adminInputArea" style="display:none;">
+                        <div style="display:flex; gap:10px; align-items:center; background: #fff; padding: 10px; border-radius: 8px; border: 1px solid #d4c4a8;">
+                            <input type="text" id="qText" placeholder="Question" style="flex:1;">
+                            <input type="text" id="qOpt1" placeholder="Yes" style="width:60px;">
+                            <input type="text" id="qOpt2" placeholder="No" style="width:60px;">
+                            <button onclick="sendPrivateQuestion()" style="background:#8C7C6B; color:white; border:none; padding:8px 12px; border-radius:6px; cursor:pointer;">Ask</button>
+                        </div>
+                        <div style="display:flex; gap:10px;">
+                            <input type="text" id="adminReplyInput" placeholder="Type reply..." onkeypress="handleAdminReply(event)" oninput="handleAdminTyping()" style="flex-grow:1;">
+                            <button class="btn-save" style="width:auto; margin:0; padding:10px 20px;" onclick="sendAdminReply()">Send</button>
+                        </div>
                     </div>
                 </div>
             </div>
         </div>
+
+        <!-- ========================================== -->
+        <!-- TAB 2: FANBOOK ADMIN                       -->
+        <!-- ========================================== -->
+        <div id="tab-fanbook" class="tab-content">
+            <div class="grid-3">
+                <div class="input-group">
+                    <label>Fanbook Artist Name</label>
+                    <input type="text" id="fbArtistName" value="nucci">
+                </div>
+                <div class="input-group">
+                    <label>Fanbook Subtitle</label>
+                    <input type="text" id="fbArtistSubtitle" value="Official Fanbook">
+                </div>
+                <div class="input-group">
+                    <label>Fanbook Avatar URL</label>
+                    <input type="text" id="fbArtistAvatar" placeholder="https://...">
+                </div>
+            </div>
+
+            <div class="grid-3">
+                <div class="input-group">
+                    <label>Brain Custom Text</label>
+                    <input type="text" id="brainLabel" value="Brain">
+                </div>
+                <div class="input-group">
+                    <label>Menai Custom Text</label>
+                    <input type="text" id="menaiLabel" value="Use Menai">
+                </div>
+                <div class="input-group">
+                    <label>Admin Private PIN</label>
+                    <input type="text" id="privatePin" value="1234">
+                </div>
+            </div>
+
+            <button class="btn-save" onclick="saveFanbookSettings()">Save Fanbook Settings</button>
+
+            <div class="grid-2">
+                <div>
+                    <div class="section-title">Manage Fans</div>
+                    <button class="btn-save" style="background:#10b981; color:white;" onclick="createFan()">+ Create New Fan Code</button>
+                    <div class="fan-list" id="fanList">
+                        <!-- Fans render here -->
+                    </div>
+                </div>
+                <div>
+                    <div class="section-title">Menai Requests</div>
+                    <div class="request-list" id="requestList">
+                        <!-- Requests render here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
     </div>
     
     <div class="toast" id="toast">Saved!</div>
 
 <script>
     function showToast() { const t = document.getElementById('toast'); t.style.display='block'; setTimeout(()=>t.style.display='none', 2000); }
+    
+    function switchTab(tab) {
+        document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+        
+        if(tab === 'chat') {
+            document.querySelectorAll('.tab-btn')[0].classList.add('active');
+            document.getElementById('tab-chat').classList.add('active');
+        } else {
+            document.querySelectorAll('.tab-btn')[1].classList.add('active');
+            document.getElementById('tab-fanbook').classList.add('active');
+        }
+    }
+
+    // ==========================================
+    // LIVE CHAT LOGIC
+    // ==========================================
     let currentSelectedUser = null;
     let allMessages = [];
+    let unreadMessages = {};
     let allUsersData = {};
     let totalMessagesCount = 0;
     let adminTypingTimeout = null;
 
     window.addEventListener('firebaseLoaded', async () => {
+        // Load Dropdown
         const mSnapshot = await window.getDocs(window.collection(window.db, "matchups"));
         const dropdown = document.getElementById('matchupSlug');
         mSnapshot.forEach(docSnap => {
@@ -200,6 +285,7 @@
             dropdown.appendChild(opt);
         });
 
+        // Load Chat Settings
         const snap = await window.getDoc(window.doc(window.db, "chat_rooms", "main_chat"));
         if (snap.exists()) {
             const data = snap.data();
@@ -215,26 +301,38 @@
             if(data.messages) totalMessagesCount = data.messages.length;
         }
 
+        // Listen to Live Chat
         window.onSnapshot(window.doc(window.db, "chat_rooms", "main_chat"), (docSnap) => {
             if (docSnap.exists()) {
                 const data = docSnap.data();
-                allMessages = data.messages || [];
+                const msgs = data.messages || [];
                 allUsersData = data.userData || {};
+
+                if (msgs.length > totalMessagesCount) {
+                    const newMsgs = msgs.slice(totalMessagesCount);
+                    newMsgs.forEach(m => {
+                        if (m.type === 'user' && m.name !== currentSelectedUser) {
+                            unreadMessages[m.name] = true;
+                        }
+                    });
+                    totalMessagesCount = msgs.length;
+                } else if (msgs.length < totalMessagesCount) {
+                     totalMessagesCount = msgs.length;
+                }
+                allMessages = msgs;
 
                 const users = data.activeUsers || [];
                 const list = document.getElementById('userList');
                 list.innerHTML = '';
                 
-                if(users.length === 0) list.innerHTML = '<div style="padding: 15px; text-align: center; color: #8C7C6B;">No users online.</div>';
+                if(users.length === 0) list.innerHTML = '<div style="padding: 15px; text-align: center; color: #7a6b62;">No users online.</div>';
                 
                 let globalHasUnread = false;
 
                 users.forEach(u => {
                     const uData = allUsersData[u] || {};
                     const isNew = uData.isNew === true; 
-                    
-                    // Check if they have unread messages (basic check)
-                    const hasUnread = uData.hasUnread === true;
+                    const hasUnread = unreadMessages[u];
                     if(hasUnread) globalHasUnread = true;
 
                     const div = document.createElement('div');
@@ -247,7 +345,7 @@
                                 ${hasUnread ? '<div class="unread-dot"></div>' : ''}
                             </div>
                         </div>
-                        <div class="fan-code">${uData.fanCode || "No Code"}</div>
+                        <div style="font-size:11px; font-family:monospace;">${uData.fanCode || "No Code"}</div>
                     `;
                     div.onclick = () => selectUser(u);
                     list.appendChild(div);
@@ -256,48 +354,28 @@
                 document.getElementById('globalUnread').style.display = globalHasUnread ? 'inline-block' : 'none';
 
                 if (currentSelectedUser && data.typingUsers && data.typingUsers[currentSelectedUser]) {
-                    document.getElementById('fanTypingIndicator').style.display = 'block';
-                } else {
-                    document.getElementById('fanTypingIndicator').style.display = 'none';
+                    // Optional: show typing indicator
                 }
 
                 if(currentSelectedUser) renderChat();
             }
         });
+
+        // Load Fanbook Settings
+        const fbSnap = await window.getDoc(window.doc(window.db, "app_settings", "fanbook"));
+        if (fbSnap.exists()) {
+            const d = fbSnap.data();
+            document.getElementById('fbArtistName').value = d.name || "nucci";
+            document.getElementById('fbArtistSubtitle').value = d.subtitle || "Official Fanbook";
+            document.getElementById('fbArtistAvatar').value = d.avatar || "";
+            document.getElementById('brainLabel').value = d.brainLabel || "Brain";
+            document.getElementById('menaiLabel').value = d.menaiLabel || "Use Menai";
+            document.getElementById('privatePin').value = d.privatePin || "1234";
+        }
+        
+        loadFans();
+        loadRequests();
     });
-
-    async function selectUser(username) {
-        currentSelectedUser = username;
-        
-        // Mark as read and remove NEW tag in database
-        await window.updateDoc(window.doc(window.db, "chat_rooms", "main_chat"), { 
-            [`userData.${username}.isNew`]: false,
-            [`userData.${username}.hasUnread`]: false
-        });
-
-        document.getElementById('activeChatHeader').innerText = `Chatting with: ${username}`;
-        document.getElementById('adminInputArea').style.display = 'flex';
-        document.getElementById('fanStats').style.display = 'flex';
-        
-        const uData = allUsersData[username] || {};
-        document.getElementById('adminTapL').innerText = uData.tapL || 0;
-        document.getElementById('adminTapR').innerText = uData.tapR || 0;
-        document.getElementById('toggleFeed').checked = uData.showFeed || false;
-        document.getElementById('userTimer').value = ""; 
-
-        renderChat();
-    }
-
-    function renderChat() {
-        const chatBox = document.getElementById('adminChatBox');
-        chatBox.innerHTML = '';
-        const userMsgs = allMessages.filter(m => m.name === currentSelectedUser || (m.type === 'admin' && m.target === currentSelectedUser));
-        
-        userMsgs.forEach(m => {
-            chatBox.innerHTML += `<div class="msg ${m.type}">${m.text}</div>`;
-        });
-        chatBox.scrollTop = chatBox.scrollHeight;
-    }
 
     async function saveChatSettings() {
         const tMsgText = document.getElementById('tickerMessages').value;
@@ -316,18 +394,52 @@
         showToast();
     }
 
+    function selectUser(username) {
+        currentSelectedUser = username;
+        delete unreadMessages[username];
+        
+        window.updateDoc(window.doc(window.db, "chat_rooms", "main_chat"), { 
+            [`userData.${username}.isNew`]: false,
+            [`userData.${username}.hasUnread`]: false
+        });
+
+        document.getElementById('activeChatHeader').innerText = `Chatting with: ${username}`;
+        document.getElementById('adminInputArea').style.display = 'flex';
+        document.getElementById('fanStats').style.display = 'flex';
+        
+        const uData = allUsersData[username] || {};
+        document.getElementById('adminTapL').innerText = uData.tapL || 0;
+        document.getElementById('adminTapR').innerText = uData.tapR || 0;
+        document.getElementById('toggleFeed').checked = uData.showFeed || false;
+        document.getElementById('userTimer').value = ""; 
+
+        renderChat();
+        
+        document.querySelectorAll('.user-item').forEach(el => {
+            const name = el.querySelector('.user-top-row span').innerText;
+            el.classList.toggle('active', name === currentSelectedUser);
+        });
+    }
+
+    function renderChat() {
+        const chatBox = document.getElementById('adminChatBox');
+        chatBox.innerHTML = '';
+        const userMsgs = allMessages.filter(m => m.name === currentSelectedUser || (m.type === 'admin' && m.target === currentSelectedUser));
+        
+        userMsgs.forEach(m => {
+            chatBox.innerHTML += `<div class="msg ${m.type}">${m.text}</div>`;
+        });
+        chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
     function handleAdminReply(e) { if (e.key === 'Enter') sendAdminReply(); }
 
     async function handleAdminTyping() {
         if(!currentSelectedUser) return;
-        await window.updateDoc(window.doc(window.db, "chat_rooms", "main_chat"), { 
-            [`adminTyping`]: true 
-        });
+        await window.updateDoc(window.doc(window.db, "chat_rooms", "main_chat"), { [`adminTyping`]: true });
         clearTimeout(adminTypingTimeout);
         adminTypingTimeout = setTimeout(async () => {
-            await window.updateDoc(window.doc(window.db, "chat_rooms", "main_chat"), { 
-                [`adminTyping`]: false 
-            });
+            await window.updateDoc(window.doc(window.db, "chat_rooms", "main_chat"), { [`adminTyping`]: false });
         }, 1500);
     }
 
@@ -379,7 +491,6 @@
     async function setUserTimer() {
         if(!currentSelectedUser) return;
         const mins = parseInt(document.getElementById('userTimer').value);
-        
         if (isNaN(mins) || mins <= 0) return;
 
         await window.updateDoc(window.doc(window.db, "chat_rooms", "main_chat"), { 
@@ -388,6 +499,101 @@
         });
         showToast();
         document.getElementById('userTimer').value = "";
+    }
+
+    // ==========================================
+    // FANBOOK LOGIC
+    // ==========================================
+    async function saveFanbookSettings() {
+        await window.setDoc(window.doc(window.db, "app_settings", "fanbook"), {
+            name: document.getElementById('fbArtistName').value,
+            subtitle: document.getElementById('fbArtistSubtitle').value,
+            avatar: document.getElementById('fbArtistAvatar').value,
+            brainLabel: document.getElementById('brainLabel').value,
+            menaiLabel: document.getElementById('menaiLabel').value,
+            privatePin: document.getElementById('privatePin').value
+        }, { merge: true });
+        showToast();
+    }
+
+    async function loadFans() {
+        const list = document.getElementById('fanList');
+        list.innerHTML = '';
+        const snap = await window.getDocs(window.collection(window.db, "fans"));
+        
+        if(snap.empty) {
+            list.innerHTML = '<div class="list-item" style="text-align:center; color:#7a6b62;">No fans created yet.</div>';
+            return;
+        }
+
+        snap.forEach(doc => {
+            const f = doc.data();
+            list.innerHTML += `
+                <div class="list-item">
+                    <div class="item-info">
+                        <span class="code-tag">${f.fanCode}</span>
+                        <span style="font-size:12px; color:#7a6b62;">Joined: ${new Date(f.createdAt).toLocaleDateString()}</span>
+                    </div>
+                </div>
+            `;
+        });
+    }
+
+    async function createFan() {
+        const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+        let raw = '';
+        for (let i = 0; i < 12; i++) raw += chars.charAt(Math.floor(Math.random() * chars.length));
+        const newCode = `${raw.slice(0,3)}-${raw.slice(3,6)}-${raw.slice(6,9)}-${raw.slice(9,12)}`;
+
+        await window.addDoc(window.collection(window.db, "fans"), {
+            fanCode: newCode,
+            createdAt: Date.now(),
+            email: `fan_${newCode.substring(0,3)}@nucci.com`,
+            username: `Fan ${newCode.substring(0,3)}`,
+            secImg: ""
+        });
+        loadFans();
+        showToast();
+    }
+
+    async function loadRequests() {
+        const list = document.getElementById('requestList');
+        list.innerHTML = '';
+        const snap = await window.getDocs(window.query(window.collection(window.db, "menai_requests"), window.orderBy("time", "desc")));
+        
+        let count = 0;
+        snap.forEach(doc => {
+            const r = doc.data();
+            if(r.status === 'pending') count++;
+            
+            list.innerHTML += `
+                <div class="list-item">
+                    <div class="item-info">
+                        <span class="code-tag">${r.fanCode}</span>
+                        <span class="numbers-text">${r.numbers}</span>
+                    </div>
+                    <div>
+                        ${r.status === 'pending' ? `
+                            <button class="btn-accept" onclick="updateRequest('${doc.id}', 'accepted')">Accept</button>
+                            <button class="btn-decline" onclick="updateRequest('${doc.id}', 'declined')">Decline</button>
+                        ` : `
+                            <span style="font-weight:bold; color:${r.status === 'accepted' ? '#10b981' : '#ef4444'}; text-transform:uppercase;">${r.status}</span>
+                        `}
+                    </div>
+                </div>
+            `;
+        });
+        
+        if(count > 0) {
+            document.getElementById('reqCount').innerText = `(${count})`;
+        } else {
+            document.getElementById('reqCount').innerText = '';
+        }
+    }
+
+    async function updateRequest(id, status) {
+        await window.updateDoc(window.doc(window.db, "menai_requests", id), { status: status });
+        loadRequests();
     }
 </script>
 </body>
