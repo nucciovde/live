@@ -25,14 +25,15 @@
 
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Inter:wght@400;600&display=swap');
-        * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; touch-action: pan-y; }
+        * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
         input, textarea { user-select: text; -webkit-user-select: text; }
         
-        html, body { height: 100%; height: 100dvh; overflow: hidden; background: #0a1128; font-family: 'Inter', sans-serif; touch-action: manipulation; }
+        /* LOCK PAGE TO PREVENT IOS KEYBOARD SCROLL BUG */
+        html, body { position: fixed; width: 100%; height: 100%; height: 100dvh; overflow: hidden; background: #0a1128; font-family: 'Inter', sans-serif; }
         body { display: flex; justify-content: center; align-items: center; }
 
         /* STATIC PREMIUM GRADIENT BACKGROUND */
-        .bg-gradient { position: fixed; inset: 0; z-index: 0; background: linear-gradient(135deg, #0a1128, #1e1b4b, #0a1128); }
+        .bg-gradient { position: absolute; inset: 0; z-index: 0; background: linear-gradient(135deg, #0a1128, #1e1b4b, #0a1128); }
         .bg-gradient::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 20% 30%, rgba(197, 168, 128, 0.15) 0%, transparent 50%), radial-gradient(circle at 80% 70%, rgba(59, 130, 246, 0.15) 0%, transparent 50%), radial-gradient(circle at 50% 50%, rgba(236, 72, 153, 0.1) 0%, transparent 60%); }
         
         /* MODALS */
@@ -49,9 +50,8 @@
         /* FAN CODE MODAL */
         .code-modal { position: fixed; inset: 0; background: rgba(10, 17, 40, 0.95); z-index: 9999; display: none; justify-content: center; align-items: center; padding: 20px; }
         .code-box { background: #FFFDF5; width: 100%; max-width: 400px; border-radius: 15px; padding: 25px; text-align: center; border-top: 4px solid #3b82f6; }
-        .code-box h2 { font-family: 'Caveat', cursive; font-size: 28px; color: #4A3F35; margin-bottom: 10px; }
-        .code-box p { font-size: 13px; color: #8C7C6B; margin-bottom: 20px; }
-        .code-display { background: #F5F5F0; border: 2px dashed #C5A880; padding: 15px; border-radius: 8px; font-family: monospace; font-size: 18px; font-weight: bold; color: #4A3F35; letter-spacing: 2px; margin-bottom: 20px; }
+        .code-box h2 { font-family: 'Caveat', cursive; font-size: 28px; color: #4A3F35; margin-bottom: 20px; }
+        .code-display { background: #F5F5F0; border: 2px dashed #C5A880; padding: 15px; border-radius: 8px; font-family: monospace; font-size: 20px; font-weight: bold; color: #4A3F35; letter-spacing: 2px; margin-bottom: 20px; }
         .btn-copy { background: #3b82f6; color: white; border: none; padding: 12px; border-radius: 8px; font-weight: bold; font-size: 14px; width: 100%; cursor: pointer; margin-bottom: 10px; }
         .btn-continue { background: #C5A880; color: white; border: none; padding: 15px; border-radius: 8px; font-weight: bold; font-size: 16px; width: 100%; cursor: pointer; }
 
@@ -67,16 +67,19 @@
         /* PINNED HEADER */
         .chat-header { background: rgba(10, 17, 40, 0.85); backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px); padding: 15px 20px; border-bottom: 1px solid rgba(255,255,255,0.1); display: flex; align-items: center; justify-content: space-between; z-index: 20; flex-shrink: 0; }
         .artist-info { display: flex; align-items: center; gap: 15px; }
-        .artist-avatar { width: 50px; height: 50px; border-radius: 50%; background: linear-gradient(135deg, #C5A880, #E0DCD3); display: flex; justify-content: center; align-items: center; font-size: 22px; font-weight: bold; color: white; border: 2px solid #C5A880; background-size: cover; background-position: center; }
         
-        .name-status { display: flex; flex-direction: column; gap: 4px; }
-        .name-row { display: flex; align-items: center; gap: 8px; }
+        /* AVATAR WITH TINY DOT */
+        .avatar-wrap { position: relative; width: 50px; height: 50px; }
+        .artist-avatar { width: 50px; height: 50px; border-radius: 50%; background: linear-gradient(135deg, #C5A880, #E0DCD3); display: flex; justify-content: center; align-items: center; font-size: 22px; font-weight: bold; color: white; border: 2px solid #C5A880; background-size: cover; background-position: center; }
+        .status-dot { position: absolute; bottom: 0px; right: 0px; width: 12px; height: 12px; border-radius: 50%; border: 2px solid #0a1128; }
+        .status-dot.active { background: #10b981; }
+        .status-dot.away { background: #f59e0b; }
+        .status-dot.offline { background: #ef4444; }
+        
+        .name-status { display: flex; flex-direction: column; gap: 2px; }
+        .name-row { display: flex; align-items: center; gap: 6px; }
         .artist-name { font-family: 'Caveat', cursive; font-size: 26px; color: #FFFDF5; font-weight: bold; text-shadow: 0 2px 5px rgba(0,0,0,0.5);}
         .verified-badge { width: 18px; height: 18px; fill: #1d9bf0; }
-        .status-dot { width: 10px; height: 10px; border-radius: 50%; box-shadow: 0 0 8px currentColor;}
-        .status-dot.active { background: #10b981; color: #10b981; }
-        .status-dot.away { background: #f59e0b; color: #f59e0b; }
-        .status-dot.offline { background: #ef4444; color: #ef4444; }
         .custom-subtitle { font-size: 12px; color: #E0DCD3; opacity: 0.8;}
         
         .countdown-timer { background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); color: #FFFDF5; padding: 6px 12px; border-radius: 15px; font-size: 14px; font-weight: bold; font-family: monospace; letter-spacing: 1px;}
@@ -110,7 +113,7 @@
         /* SLIDE-OUT FEED (NO DIMMING) */
         .feed-overlay { position: fixed; inset: 0; background: transparent; display: none; z-index: 500; pointer-events: none;}
         .feed-overlay.active { display: block; pointer-events: auto;}
-        .feed-drawer { position: fixed; top: 0; left: -100%; width: 90%; max-width: 400px; height: 100%; height: 100dvh; background: #FFFDF5; z-index: 501; transition: left 0.3s ease; box-shadow: 5px 0 15px rgba(0,0,0,0.3); display: flex; flex-direction: column; }
+        .feed-drawer { position: fixed; top: 0; left: -100%; width: 90%; max-width: 400px; height: 100%; height: 100dvh; background: #FFFDF5; z-index: 501; transition: left 0.3s ease; display: flex; flex-direction: column; }
         .feed-drawer.active { left: 0; }
         .feed-drawer-header { padding: 10px 15px; background: #C5A880; color: white; display: flex; flex-direction: column; gap: 8px;}
         .feed-top-bar { display: flex; justify-content: space-between; align-items: center; }
@@ -171,7 +174,7 @@
         <div class="terms-box">
             <h2 id="termsTitle">Terms of Agreement</h2>
             <p class="terms-text" id="termsText">
-                By entering this chat, you acknowledge that nucci and affiliated third-party organizations reserve the right to examine, record, and potentially publish conversations conducted within this platform for quality assurance and promotional purposes.
+                By entering this chat, you acknowledge that nucci and affiliated third-party organizations reserve the right to examine, record, and potentially publish conversations conducted within this platform for quality assurance and promotional purposes. Please do not share personal information on this chat.
             </p>
             <label class="terms-check">
                 <input type="checkbox" id="termsCheckbox" onchange="toggleAgreeBtn()">
@@ -185,7 +188,6 @@
     <div class="code-modal" id="codeModal">
         <div class="code-box">
             <h2 id="codeTitle">Your Fan Code</h2>
-            <p id="codeDesc">Keep this code safe. You can use it to identify yourself to the admin.</p>
             <div class="code-display" id="fanCodeDisplay">XXX-XXX-XXX-XXX</div>
             <button class="btn-copy" id="btnCopy" onclick="copyCode()">Copy Code</button>
             <button class="btn-continue" onclick="finishSetup()">Continue to Chat</button>
@@ -201,11 +203,13 @@
         
         <div class="chat-header">
             <div class="artist-info">
-                <div class="artist-avatar" id="artistAvatar">N</div>
+                <div class="avatar-wrap">
+                    <div class="artist-avatar" id="artistAvatar">N</div>
+                    <div class="status-dot active" id="artistStatusDot"></div>
+                </div>
                 <div class="name-status">
                     <div class="name-row">
                         <span class="artist-name" id="artistName">nucci</span>
-                        <div class="status-dot active" id="artistStatusDot"></div>
                         <svg class="verified-badge" id="artistTick" style="display:none;" viewBox="0 0 24 24"><path d="M22.5 12.5c0-1.58-.875-2.95-2.148-3.6.154-.435.238-.905.238-1.4 0-2.21-1.71-3.998-3.818-3.998-.47 0-.92.084-1.336.25C14.818 2.415 13.51 1.5 12 1.5s-2.816.917-3.437 2.25c-.415-.165-.866-.25-1.336-.25-2.11 0-3.818 1.79-3.818 4 0 .495.083.965.238 1.4-1.272.65-2.147 2.018-2.147 3.6 0 1.495.782 2.798 1.942 3.486-.02.17-.032.34-.032.514 0 2.21 1.708 4 3.818 4 .47 0 .92-.086 1.335-.25.62 1.334 1.926 2.25 3.437 2.25 1.512 0 2.818-.916 3.437-2.25.415.163.865.248 1.336.248 2.11 0 3.818-1.79 3.818-4 0-.174-.012-.344-.033-.513 1.158-.687 1.943-1.99 1.943-3.484zm-6.616-3.334l-4.334 6.5c-.145.217-.382.334-.625.334-.143 0-.288-.04-.416-.126l-.115-.094-2.415-2.415c-.293-.293-.293-.768 0-1.06s.768-.294 1.06 0l1.77 1.767 3.825-5.74c.23-.345.696-.436 1.04-.207.346.23.44.696.21 1.04z"/></svg>
                     </div>
                     <span class="custom-subtitle" id="customSubtitle">Official Fan Chat</span>
@@ -270,8 +274,10 @@
     </div>
 
 <script>
-    // PREVENT PINCH TO ZOOM
+    // PREVENT ALL ZOOMING
     document.addEventListener('gesturestart', function(e) { e.preventDefault(); });
+    document.addEventListener('gesturechange', function(e) { e.preventDefault(); });
+    document.addEventListener('gestureend', function(e) { e.preventDefault(); });
     let lastTouchEnd = 0;
     document.addEventListener('touchend', function(e) {
         const now = (new Date()).getTime();
@@ -287,7 +293,6 @@
     
     let fanCode = localStorage.getItem('fanCode');
     if (!fanCode) {
-        // Generate 15-digit code with dashes
         const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
         let raw = '';
         for (let i = 0; i < 12; i++) raw += chars.charAt(Math.floor(Math.random() * chars.length));
@@ -299,11 +304,10 @@
     const t = {
         load: isSerbian ? ["Povezivanje...", "Veza uspostavljena...", "Iniciranje...", "Priprema..."] : ["Connecting...", "Connection established...", "Initiating...", "Arranging..."],
         termsTitle: isSerbian ? "Uslovi korišćenja" : "Terms of Agreement",
-        termsText: isSerbian ? "Ulaskom u ovaj chat, prihvatate da nucci i povezane treće strane zadržavaju pravo da pregledaju, beleže i potencijalno objavljuju razgovore vođene na ovoj platformi u svrhe provere kvaliteta i promocije." : "By entering this chat, you acknowledge that nucci and affiliated third-party organizations reserve the right to examine, record, and potentially publish conversations conducted within this platform for quality assurance and promotional purposes.",
+        termsText: isSerbian ? "Ulaskom u ovaj chat, prihvatate da nucci i povezane treće strane zadržavaju pravo da pregledaju, beleže i potencijalno objavljuju razgovore vođene na ovoj platformi u svrhe provere kvaliteta i promocije. Molimo vas da ne delite lične podatke u ovom chatu." : "By entering this chat, you acknowledge that nucci and affiliated third-party organizations reserve the right to examine, record, and potentially publish conversations conducted within this platform for quality assurance and promotional purposes. Please do not share personal information on this chat.",
         termsLabel: isSerbian ? "Slažem se sa ovim uslovima." : "I agree to these terms and conditions.",
         btnAgree: isSerbian ? "Prihvati i uđi" : "Agree & Enter",
         codeTitle: isSerbian ? "Vaš Fan Kod" : "Your Fan Code",
-        codeDesc: isSerbian ? "Sačuvajte ovaj kod. Možete ga koristiti da se identifikujete administratoru." : "Keep this code safe. You can use it to identify yourself to the admin.",
         expiredTitle: isSerbian ? "Sesija je istekla" : "Session Expired",
         expiredText: isSerbian ? "Vaša chat sesija je završena. Sačekajte da nucci započne novu." : "Your chat session has ended. Please wait for nucci to start a new one.",
         feedTitle: isSerbian ? "Ekskluzivni Feed" : "Exclusive Feed",
@@ -328,7 +332,6 @@
         document.getElementById('termsLabel').innerText = t.termsLabel;
         document.getElementById('btnAgree').innerText = t.btnAgree;
         document.getElementById('codeTitle').innerText = t.codeTitle;
-        document.getElementById('codeDesc').innerText = t.codeDesc;
         document.getElementById('fanCodeDisplay').innerText = fanCode;
         document.getElementById('expiredTitle').innerText = t.expiredTitle;
         document.getElementById('expiredText').innerText = t.expiredText;
@@ -364,10 +367,11 @@
                 });
             }
 
-            // Save Fan Code
+            // Save Fan Code and mark as NEW for admin
             await window.updateDoc(window.doc(window.db, "chat_rooms", "main_chat"), {
                 activeUsers: window.arrayUnion(username),
-                [`userData.${username}.fanCode`]: fanCode
+                [`userData.${username}.fanCode`]: fanCode,
+                [`userData.${username}.isNew`]: true
             });
 
             document.getElementById('artistName').innerText = chatData.name || 'nucci';
@@ -393,8 +397,7 @@
                     tickerEl.offsetHeight; 
                     tickerEl.style.animation = 'slideUpTick 0.5s ease-out';
                     tIdx = (tIdx + 1) % chatData.tickerMessages.length;
-                    // FASTER TICKER: 1 to 10 seconds
-                    tickerInterval = setTimeout(showTick, Math.random() * (10000 - 1000) + 1000); 
+                    tickerInterval = setTimeout(showTick, Math.random() * (10000 - 1000) + 1000); // 1-10 seconds
                 };
                 showTick();
             }
@@ -525,13 +528,19 @@
         document.getElementById('appWrapper').style.display = 'flex';
     }
 
-    // FIXED KEYBOARD BEHAVIOR: Scroll to bottom when keyboard opens
+    // KEYBOARD SNAP FIX
     const chatInput = document.getElementById('chatInput');
     chatInput.addEventListener('focus', () => {
         setTimeout(() => {
-            window.scrollTo(0, 0); // Pin top
+            window.scrollTo(0, 0);
             document.getElementById('chatArea').scrollTop = document.getElementById('chatArea').scrollHeight;
         }, 300);
+    });
+    
+    chatInput.addEventListener('blur', () => {
+        setTimeout(() => {
+            window.scrollTo(0, 0);
+        }, 100);
     });
 
     async function loadMatchup(slug, myData) {
@@ -551,7 +560,7 @@
             document.getElementById('count-1').innerText = g1.toLocaleString();
             document.getElementById('count-2').innerText = g2.toLocaleString();
 
-            // SMOOTHER AUTO-COUNT SYNC (250ms)
+            // GLOBAL COUNT SYNC
             setInterval(async () => {
                 let add1 = Math.floor(Math.random() * 5) + 1;
                 let add2 = Math.floor(Math.random() * 5) + 1;
@@ -563,12 +572,11 @@
                     globalCount1: window.increment(add1),
                     globalCount2: window.increment(add2)
                 });
-            }, 250);
+            }, 3000);
 
             document.getElementById('user-1').innerText = uCount1.toLocaleString();
             document.getElementById('user-2').innerText = uCount2.toLocaleString();
 
-            // SMOOTHER RACE LINE ANIMATION
             let pos1 = 36, pos2 = 36, dir1 = 1, dir2 = 1;
             setInterval(() => {
                 pos1 += (0.4 * dir1); pos2 += (0.6 * dir2);
@@ -649,11 +657,15 @@
 
         await window.updateDoc(window.doc(window.db, "chat_rooms", "main_chat"), { 
             messages: existingMsgs,
-            [`typingUsers.${username}`]: false
+            [`typingUsers.${username}`]: false,
+            [`userData.${username}.hasUnread`]: true
         });
         
-        // Blur input to hide keyboard and reset position
+        // Force keyboard to close and snap screen back to top
         input.blur();
+        window.scrollTo(0, 0);
+        document.body.scrollTop = 0;
+        document.documentElement.scrollTop = 0;
     }
 
     async function answerQuestion(user) {
