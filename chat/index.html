@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -26,15 +25,15 @@
 
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Inter:wght@400;600&display=swap');
-        * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+        * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
         input, textarea { user-select: text; -webkit-user-select: text; }
         
-        /* EXACT RELIABLE LAYOUT FROM YOUR SUPPORT CODE */
-        body { background: #0a1128; height: 100dvh; width: 100vw; display: flex; justify-content: center; align-items: center; overflow: hidden; font-family: 'Inter', sans-serif; }
-        .app-wrapper { position: relative; width: 100vw; height: 100dvh; display: none; flex-direction: column; background: transparent; max-width: 500px; margin: 0 auto; z-index: 10; }
-        
+        /* STRICT LAYOUT */
+        html, body { height: 100%; width: 100%; overflow: hidden; background: #0a1128; font-family: 'Inter', sans-serif; }
+        body { display: flex; justify-content: center; align-items: center; }
+
         /* 4K ROTATING BACKGROUND */
-        .bg-rotator { position: absolute; inset: 0; z-index: 0; background-color: #0a1128; overflow: hidden; }
+        .bg-rotator { position: absolute; inset: 0; z-index: 0; background-color: #0a1128; }
         .bg-img { position: absolute; inset: 0; background-size: cover; background-position: center; opacity: 0; transition: opacity 2s ease-in-out; }
         .bg-img.active { opacity: 1; }
         .bg-overlay { position: absolute; inset: 0; background: linear-gradient(135deg, rgba(10, 17, 40, 0.85), rgba(30, 27, 75, 0.75)); z-index: 1; }
@@ -60,8 +59,13 @@
         @keyframes spin { 100% { transform: rotate(360deg); } }
         .loading-text { font-family: 'Caveat', cursive; font-size: 32px; color: #C5A880; transition: opacity 0.3s; text-align: center;}
 
-        /* HEADER */
-        .chat-header { background: rgba(10, 17, 40, 0.9); padding: 15px 20px; border-bottom: 1px solid rgba(255,255,255,0.1); display: flex; align-items: center; justify-content: space-between; z-index: 20; flex-shrink: 0; }
+        /* MAIN APP LAYOUT */
+        .app-wrapper { position: relative; z-index: 10; width: 100%; max-width: 500px; height: 100dvh; display: none; flex-direction: column; overflow: hidden; margin: 0 auto; }
+        
+        /* TOP SECTION (FIXED) */
+        .top-section { flex-shrink: 0; background: rgba(10, 17, 40, 0.95); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid rgba(255,255,255,0.1); z-index: 20; display: flex; flex-direction: column; }
+        
+        .chat-header { padding: 15px 20px 10px 20px; display: flex; align-items: center; justify-content: space-between; }
         .artist-info { display: flex; align-items: center; gap: 15px; }
         
         .avatar-wrap { position: relative; width: 50px; height: 50px; }
@@ -81,7 +85,14 @@
         .countdown-timer.warning { color: #fca5a5; border-color: #ef4444; background: rgba(220, 38, 38, 0.2); animation: pulseRed 1s infinite alternate; }
         @keyframes pulseRed { from { opacity: 1; } to { opacity: 0.6; } }
 
-        /* SCROLLABLE CHAT AREA */
+        /* TINY STATIC INPUT BOX AT THE TOP */
+        .top-input-bar { padding: 0 20px 15px 20px; display: flex; gap: 8px; align-items: center; }
+        .chat-input { flex-grow: 1; background: #1e293b; border: 1px solid #334155; border-radius: 20px; padding: 10px 15px; color: white; font-family: 'Inter', sans-serif; outline: none; font-size: 14px; }
+        .chat-input:focus { border-color: #C5A880; }
+        .chat-input::placeholder { color: #94a3b8; }
+        .btn-send { background: #C5A880; color: white; border: none; width: 38px; height: 38px; border-radius: 50%; display: flex; justify-content: center; align-items: center; cursor: pointer; font-size: 16px; flex-shrink: 0;}
+
+        /* MIDDLE SECTION (SCROLLABLE) */
         .chat-area { flex-grow: 1; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 15px; background: transparent; scroll-behavior: smooth; }
         .message-wrapper { display: flex; flex-direction: column; max-width: 80%; animation: popIn 0.3s ease-out;}
         .message-wrapper.user { align-self: flex-end; align-items: flex-end; }
@@ -98,13 +109,15 @@
 
         .typing-indicator { font-size: 12px; color: #E0DCD3; padding: 0 20px 5px 20px; display: none; font-style: italic; text-shadow: 0 1px 2px rgba(0,0,0,0.5); }
 
-        /* INPUT AREA (FIXED TO BOTTOM) */
-        .chat-footer { padding: 10px 15px; padding-bottom: calc(10px + env(safe-area-inset-bottom)); background: #0a1128; border-top: 1px solid rgba(255,255,255,0.1); display: flex; gap: 10px; align-items: center; flex-shrink: 0; z-index: 20;}
-        .btn-feed-toggle { background: #C5A880; color: white; border: none; width: 45px; height: 45px; border-radius: 50%; display: none; justify-content: center; align-items: center; cursor: pointer; font-size: 20px; flex-shrink: 0;}
-        .chat-input { flex-grow: 1; background: #1e293b; border: 1px solid #334155; border-radius: 20px; padding: 12px 15px; color: white; font-family: 'Inter', sans-serif; outline: none; font-size: 16px; }
-        .chat-input:focus { border-color: #C5A880; }
-        .chat-input::placeholder { color: #94a3b8; }
-        .btn-send { background: #C5A880; color: white; border: none; width: 45px; height: 45px; border-radius: 50%; display: flex; justify-content: center; align-items: center; cursor: pointer; font-size: 18px; flex-shrink: 0;}
+        /* PREMIUM BOTTOM DOCK */
+        .bottom-dock { flex-shrink: 0; padding: 15px 20px; padding-bottom: max(15px, env(safe-area-inset-bottom)); background: rgba(10, 17, 40, 0.95); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-top: 1px solid rgba(255,255,255,0.1); display: flex; align-items: center; justify-content: space-between; z-index: 20;}
+        
+        .fan-code-badge { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); padding: 8px 12px; border-radius: 8px; display: flex; flex-direction: column; gap: 2px;}
+        .fan-code-label { font-size: 9px; color: #94a3b8; text-transform: uppercase; font-weight: bold;}
+        .fan-code-val { font-size: 12px; color: #E0DCD3; font-family: monospace; font-weight: bold;}
+
+        .btn-feed-toggle { background: #C5A880; color: white; border: none; padding: 10px 20px; border-radius: 10px; display: none; justify-content: center; align-items: center; cursor: pointer; font-size: 14px; font-weight: bold; box-shadow: 0 4px 10px rgba(197,168,128,0.3);}
+        .btn-feed-toggle:active { transform: scale(0.95); }
 
         /* SLIDE-OUT FEED */
         .feed-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: none; z-index: 500; }
@@ -201,30 +214,43 @@
 
     <div class="app-wrapper" id="appWrapper">
         
-        <div class="chat-header">
-            <div class="artist-info">
-                <div class="avatar-wrap">
-                    <div class="artist-avatar" id="artistAvatar">N</div>
-                    <div class="status-dot active" id="artistStatusDot"></div>
-                </div>
-                <div class="name-status">
-                    <div class="name-row">
-                        <span class="artist-name" id="artistName">nucci</span>
-                        <svg class="verified-badge" id="artistTick" style="display:none;" viewBox="0 0 24 24"><path d="M22.5 12.5c0-1.58-.875-2.95-2.148-3.6.154-.435.238-.905.238-1.4 0-2.21-1.71-3.998-3.818-3.998-.47 0-.92.084-1.336.25C14.818 2.415 13.51 1.5 12 1.5s-2.816.917-3.437 2.25c-.415-.165-.866-.25-1.336-.25-2.11 0-3.818 1.79-3.818 4 0 .495.083.965.238 1.4-1.272.65-2.147 2.018-2.147 3.6 0 1.495.782 2.798 1.942 3.486-.02.17-.032.34-.032.514 0 2.21 1.708 4 3.818 4 .47 0 .92-.086 1.335-.25.62 1.334 1.926 2.25 3.437 2.25 1.512 0 2.818-.916 3.437-2.25.415.163.865.248 1.336.248 2.11 0 3.818-1.79 3.818-4 0-.174-.012-.344-.033-.513 1.158-.687 1.943-1.99 1.943-3.484zm-6.616-3.334l-4.334 6.5c-.145.217-.382.334-.625.334-.143 0-.288-.04-.416-.126l-.115-.094-2.415-2.415c-.293-.293-.293-.768 0-1.06s.768-.294 1.06 0l1.77 1.767 3.825-5.74c.23-.345.696-.436 1.04-.207.346.23.44.696.21 1.04z"/></svg>
+        <!-- TOP SECTION: Artist Info & Tiny Input Box -->
+        <div class="top-section">
+            <div class="chat-header">
+                <div class="artist-info">
+                    <div class="avatar-wrap">
+                        <div class="artist-avatar" id="artistAvatar">N</div>
+                        <div class="status-dot active" id="artistStatusDot"></div>
                     </div>
-                    <span class="custom-subtitle" id="customSubtitle">Official Fan Chat</span>
+                    <div class="name-status">
+                        <div class="name-row">
+                            <span class="artist-name" id="artistName">nucci</span>
+                            <svg class="verified-badge" id="artistTick" style="display:none;" viewBox="0 0 24 24"><path d="M22.5 12.5c0-1.58-.875-2.95-2.148-3.6.154-.435.238-.905.238-1.4 0-2.21-1.71-3.998-3.818-3.998-.47 0-.92.084-1.336.25C14.818 2.415 13.51 1.5 12 1.5s-2.816.917-3.437 2.25c-.415-.165-.866-.25-1.336-.25-2.11 0-3.818 1.79-3.818 4 0 .495.083.965.238 1.4-1.272.65-2.147 2.018-2.147 3.6 0 1.495.782 2.798 1.942 3.486-.02.17-.032.34-.032.514 0 2.21 1.708 4 3.818 4 .47 0 .92-.086 1.335-.25.62 1.334 1.926 2.25 3.437 2.25 1.512 0 2.818-.916 3.437-2.25.415.163.865.248 1.336.248 2.11 0 3.818-1.79 3.818-4 0-.174-.012-.344-.033-.513 1.158-.687 1.943-1.99 1.943-3.484zm-6.616-3.334l-4.334 6.5c-.145.217-.382.334-.625.334-.143 0-.288-.04-.416-.126l-.115-.094-2.415-2.415c-.293-.293-.293-.768 0-1.06s.768-.294 1.06 0l1.77 1.767 3.825-5.74c.23-.345.696-.436 1.04-.207.346.23.44.696.21 1.04z"/></svg>
+                        </div>
+                        <span class="custom-subtitle" id="customSubtitle">Official Fan Chat</span>
+                    </div>
                 </div>
+                <div class="countdown-timer" id="countdownTimer" style="display:none;">00:00</div>
             </div>
-            <div class="countdown-timer" id="countdownTimer" style="display:none;">00:00</div>
+
+            <!-- NEW: Static Input Bar at Top -->
+            <div class="top-input-bar">
+                <input type="text" class="chat-input" id="chatInput" placeholder="Type a message..." maxlength="150" onkeypress="handleEnter(event)" oninput="handleFanTyping()">
+                <button class="btn-send" onclick="sendUserMessage()">➤</button>
+            </div>
         </div>
 
+        <!-- MIDDLE SECTION: Scrollable Messages -->
         <div class="chat-area" id="chatArea"></div>
         <div class="typing-indicator" id="adminTypingIndicator">nucci is typing...</div>
 
-        <div class="chat-footer">
-            <button class="btn-feed-toggle" id="feedBtn" onclick="toggleFeed()">☰</button>
-            <input type="text" class="chat-input" id="chatInput" placeholder="Type a message..." onkeypress="handleEnter(event)" oninput="handleFanTyping()">
-            <button class="btn-send" onclick="sendUserMessage()">➤</button>
+        <!-- PREMIUM BOTTOM DOCK -->
+        <div class="bottom-dock">
+            <div class="fan-code-badge">
+                <span class="fan-code-label">Fan Code</span>
+                <span class="fan-code-val" id="dockFanCode">...</span>
+            </div>
+            <button class="btn-feed-toggle" id="feedBtn" onclick="toggleFeed()">Exclusive Feed</button>
         </div>
     </div>
 
@@ -364,6 +390,7 @@
         document.getElementById('btnAgree').innerText = t.btnAgree;
         document.getElementById('codeTitle').innerText = t.codeTitle;
         document.getElementById('fanCodeDisplay').innerText = fanCode;
+        document.getElementById('dockFanCode').innerText = fanCode;
         document.getElementById('expiredTitle').innerText = t.expiredTitle;
         document.getElementById('expiredText').innerText = t.expiredText;
         document.getElementById('feedTitle').innerText = t.feedTitle;
