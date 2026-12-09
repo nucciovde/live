@@ -28,13 +28,15 @@
         * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
         input, textarea { user-select: text; -webkit-user-select: text; }
         
-        /* LOCK PAGE TO PREVENT IOS KEYBOARD SCROLL BUG */
-        html, body { position: fixed; width: 100%; height: 100%; height: 100dvh; overflow: hidden; background: #0a1128; font-family: 'Inter', sans-serif; }
-        body { display: flex; justify-content: center; align-items: center; }
+        /* SAFE LAYOUT FOR IOS KEYBOARD */
+        html { height: 100%; overflow: hidden; }
+        body { height: 100%; overflow: hidden; background: #0a1128; font-family: 'Inter', sans-serif; display: flex; justify-content: center; align-items: center; }
 
-        /* STATIC PREMIUM GRADIENT BACKGROUND */
-        .bg-gradient { position: absolute; inset: 0; z-index: 0; background: linear-gradient(135deg, #0a1128, #1e1b4b, #0a1128); }
-        .bg-gradient::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 20% 30%, rgba(197, 168, 128, 0.15) 0%, transparent 50%), radial-gradient(circle at 80% 70%, rgba(59, 130, 246, 0.15) 0%, transparent 50%), radial-gradient(circle at 50% 50%, rgba(236, 72, 153, 0.1) 0%, transparent 60%); }
+        /* 4K ROTATING BACKGROUND */
+        .bg-rotator { position: absolute; inset: 0; z-index: 0; background-color: #0a1128; }
+        .bg-img { position: absolute; inset: 0; background-size: cover; background-position: center; opacity: 0; transition: opacity 2s ease-in-out; }
+        .bg-img.active { opacity: 1; }
+        .bg-overlay { position: absolute; inset: 0; background: linear-gradient(135deg, rgba(10, 17, 40, 0.85), rgba(30, 27, 75, 0.75)); z-index: 1; }
         
         /* MODALS */
         .terms-modal { position: fixed; inset: 0; background: rgba(10, 17, 40, 0.95); z-index: 9999; display: none; justify-content: center; align-items: center; padding: 20px; }
@@ -62,19 +64,19 @@
         .loading-text { font-family: 'Caveat', cursive; font-size: 32px; color: #C5A880; transition: opacity 0.3s; text-align: center;}
 
         /* LOCKED HEIGHT FOR CHAT */
-        .app-wrapper { position: relative; z-index: 10; width: 100%; max-width: 500px; height: 100%; height: 100dvh; display: none; flex-direction: column; background: transparent; overflow: hidden; }
+        .app-wrapper { position: relative; z-index: 10; width: 100%; max-width: 500px; height: 100%; height: 100dvh; display: none; flex-direction: column; overflow: hidden; }
         
         /* PINNED HEADER */
         .chat-header { background: rgba(10, 17, 40, 0.85); backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px); padding: 15px 20px; border-bottom: 1px solid rgba(255,255,255,0.1); display: flex; align-items: center; justify-content: space-between; z-index: 20; flex-shrink: 0; }
         .artist-info { display: flex; align-items: center; gap: 15px; }
         
-        /* AVATAR WITH TINY DOT */
+        /* AVATAR WITH TINY DIMMED DOT */
         .avatar-wrap { position: relative; width: 50px; height: 50px; }
         .artist-avatar { width: 50px; height: 50px; border-radius: 50%; background: linear-gradient(135deg, #C5A880, #E0DCD3); display: flex; justify-content: center; align-items: center; font-size: 22px; font-weight: bold; color: white; border: 2px solid #C5A880; background-size: cover; background-position: center; }
-        .status-dot { position: absolute; bottom: 0px; right: 0px; width: 12px; height: 12px; border-radius: 50%; border: 2px solid #0a1128; }
-        .status-dot.active { background: #10b981; }
-        .status-dot.away { background: #f59e0b; }
-        .status-dot.offline { background: #ef4444; }
+        .status-dot { position: absolute; bottom: 2px; right: 2px; width: 8px; height: 8px; border-radius: 50%; border: 1px solid rgba(10, 17, 40, 0.8); opacity: 0.9; }
+        .status-dot.active { background: #10b981; box-shadow: 0 0 5px #10b981; }
+        .status-dot.away { background: #f59e0b; box-shadow: 0 0 5px #f59e0b; }
+        .status-dot.offline { background: #ef4444; box-shadow: 0 0 5px #ef4444; }
         
         .name-status { display: flex; flex-direction: column; gap: 2px; }
         .name-row { display: flex; align-items: center; gap: 6px; }
@@ -120,7 +122,7 @@
         .feed-top-bar h3 { font-family: 'Caveat', cursive; font-size: 24px; margin: 0; }
         .close-feed { background: none; border: none; color: white; font-size: 24px; cursor: pointer; }
         
-        /* TICKER & BUTTONS (SMALLER) */
+        /* TICKER & BUTTONS */
         .feed-buttons { display: flex; gap: 8px; }
         .feed-btn { flex: 1; background: rgba(255,255,255,0.2); border: 1px solid white; color: white; padding: 6px 10px; border-radius: 6px; font-weight: bold; cursor: pointer; text-align: center; font-size: 12px;}
         .feed-ticker-wrap { background: rgba(0,0,0,0.2); padding: 6px 10px; border-radius: 6px; overflow: hidden; font-size: 11px; color: #FFFDF5; height: 32px; display: flex; align-items: center;}
@@ -162,7 +164,12 @@
 </head>
 <body>
 
-    <div class="bg-gradient"></div>
+    <!-- 4K ROTATING BACKGROUND -->
+    <div class="bg-rotator" id="bgRotator">
+        <div class="bg-img" id="bg1"></div>
+        <div class="bg-img" id="bg2"></div>
+        <div class="bg-overlay"></div>
+    </div>
 
     <div class="loading-screen" id="loadingScreen">
         <div class="loader"></div>
@@ -318,6 +325,40 @@
         rewardsMsg: isSerbian ? "Povežite se sa Fanbook-om da proverite i pristupite nagradama." : "Connect to Fanbook to check and access rewards."
     };
 
+    // 4K ROTATING BACKGROUNDS
+    const bgImages = [
+        'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=2000&auto=format&fit=crop', 
+        'https://images.unsplash.com/photo-1550684848-fac1c5b4e853?q=80&w=2000&auto=format&fit=crop',
+        'https://images.unsplash.com/photo-1518837695005-2083093ee35b?q=80&w=2000&auto=format&fit=crop',
+        'https://images.unsplash.com/photo-1538370965046-79c0d6907d47?q=80&w=2000&auto=format&fit=crop',
+        'https://images.unsplash.com/photo-1519681393784-d120267933ba?q=80&w=2000&auto=format&fit=crop'
+    ];
+    let bgIdx = 0;
+    let bgToggle = true;
+
+    function rotateBackground() {
+        const img1 = document.getElementById('bg1');
+        const img2 = document.getElementById('bg2');
+        
+        if (bgToggle) {
+            img2.style.backgroundImage = `url('${bgImages[bgIdx]}')`;
+            img2.classList.add('active');
+            img1.classList.remove('active');
+        } else {
+            img1.style.backgroundImage = `url('${bgImages[bgIdx]}')`;
+            img1.classList.add('active');
+            img2.classList.remove('active');
+        }
+        bgToggle = !bgToggle;
+        bgIdx = (bgIdx + 1) % bgImages.length;
+    }
+    
+    // Set first image immediately
+    document.getElementById('bg1').style.backgroundImage = `url('${bgImages[0]}')`;
+    document.getElementById('bg1').classList.add('active');
+    bgIdx = 1;
+    setInterval(rotateBackground, 15000);
+
     let chatData = {};
     let timerInterval = null;
     let currentMatchup = null;
@@ -367,7 +408,6 @@
                 });
             }
 
-            // Save Fan Code and mark as NEW for admin
             await window.updateDoc(window.doc(window.db, "chat_rooms", "main_chat"), {
                 activeUsers: window.arrayUnion(username),
                 [`userData.${username}.fanCode`]: fanCode,
@@ -397,7 +437,7 @@
                     tickerEl.offsetHeight; 
                     tickerEl.style.animation = 'slideUpTick 0.5s ease-out';
                     tIdx = (tIdx + 1) % chatData.tickerMessages.length;
-                    tickerInterval = setTimeout(showTick, Math.random() * (10000 - 1000) + 1000); // 1-10 seconds
+                    tickerInterval = setTimeout(showTick, Math.random() * (10000 - 1000) + 1000); 
                 };
                 showTick();
             }
@@ -528,19 +568,13 @@
         document.getElementById('appWrapper').style.display = 'flex';
     }
 
-    // KEYBOARD SNAP FIX
+    // KEYBOARD PUSH UP FIX
     const chatInput = document.getElementById('chatInput');
     chatInput.addEventListener('focus', () => {
         setTimeout(() => {
-            window.scrollTo(0, 0);
+            chatInput.scrollIntoView({ block: 'end', behavior: 'smooth' });
             document.getElementById('chatArea').scrollTop = document.getElementById('chatArea').scrollHeight;
         }, 300);
-    });
-    
-    chatInput.addEventListener('blur', () => {
-        setTimeout(() => {
-            window.scrollTo(0, 0);
-        }, 100);
     });
 
     async function loadMatchup(slug, myData) {
@@ -560,18 +594,25 @@
             document.getElementById('count-1').innerText = g1.toLocaleString();
             document.getElementById('count-2').innerText = g2.toLocaleString();
 
-            // GLOBAL COUNT SYNC
-            setInterval(async () => {
-                let add1 = Math.floor(Math.random() * 5) + 1;
-                let add2 = Math.floor(Math.random() * 5) + 1;
+            // FAST RAPID COUNT SYNC (100ms Visual, 3000ms DB Sync)
+            let pending1 = 0, pending2 = 0;
+            setInterval(() => {
+                let add1 = Math.floor(Math.random() * 50) + 20;
+                let add2 = Math.floor(Math.random() * 50) + 20;
                 g1 += add1; g2 += add2;
+                pending1 += add1; pending2 += add2;
                 document.getElementById('count-1').innerText = g1.toLocaleString();
                 document.getElementById('count-2').innerText = g2.toLocaleString();
-                
-                await window.updateDoc(window.doc(window.db, "matchups", slug), {
-                    globalCount1: window.increment(add1),
-                    globalCount2: window.increment(add2)
-                });
+            }, 100);
+
+            setInterval(async () => {
+                if (pending1 > 0) {
+                    await window.updateDoc(window.doc(window.db, "matchups", slug), {
+                        globalCount1: window.increment(pending1),
+                        globalCount2: window.increment(pending2)
+                    });
+                    pending1 = 0; pending2 = 0;
+                }
             }, 3000);
 
             document.getElementById('user-1').innerText = uCount1.toLocaleString();
@@ -661,11 +702,7 @@
             [`userData.${username}.hasUnread`]: true
         });
         
-        // Force keyboard to close and snap screen back to top
         input.blur();
-        window.scrollTo(0, 0);
-        document.body.scrollTop = 0;
-        document.documentElement.scrollTop = 0;
     }
 
     async function answerQuestion(user) {
