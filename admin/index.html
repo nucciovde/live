@@ -53,12 +53,13 @@
         /* CHAT ADMIN STYLES */
         .admin-split { display: flex; gap: 20px; height: 500px; margin-top: 20px; }
         .user-sidebar { width: 250px; background: #fff; border: 2px solid #d4c4a8; border-radius: 8px; overflow-y: auto; display: flex; flex-direction: column; }
-        .user-item { padding: 15px; border-bottom: 1px solid #eee; cursor: pointer; transition: 0.2s; display: flex; flex-direction: column; gap: 4px;}
+        .user-item { padding: 15px; border-bottom: 1px solid #eee; cursor: pointer; transition: 0.2s; display: flex; flex-direction: column; gap: 6px;}
         .user-item:hover { background: #f0e4d0; }
         .user-item.active { background: #00d2ff; color: #000; font-weight: bold; }
         .user-top-row { display: flex; justify-content: space-between; align-items: center; width: 100%;}
         .unread-dot { width: 10px; height: 10px; background: #dc2626; border-radius: 50%; }
         .new-tag { background: #10b981; color: white; font-size: 9px; padding: 2px 5px; border-radius: 4px; font-weight: bold;}
+        .chat-fan-code { font-size: 13px; font-family: monospace; background: #f0e4d0; padding: 4px 8px; border-radius: 4px; display: inline-block; border: 1px solid #d4c4a8; letter-spacing: 1px;}
         
         .chat-window { flex-grow: 1; display: flex; flex-direction: column; background: #fff; border: 2px solid #d4c4a8; border-radius: 8px; overflow: hidden; position: relative;}
         .chat-header { padding: 15px; border-bottom: 1px solid #d4c4a8; background: #fdf6e3; display: flex; flex-direction: column; gap: 10px; }
@@ -229,7 +230,13 @@
             <div class="grid-2">
                 <div>
                     <div class="section-title">Manage Fans</div>
-                    <button class="btn-save" style="background:#10b981; color:white;" onclick="createFan()">+ Create New Fan Code</button>
+                    
+                    <!-- MANUAL CODE CREATION UI -->
+                    <div style="display:flex; gap:10px; margin-bottom: 15px;">
+                        <input type="text" id="manualFanCode" placeholder="XXX-XXX-XXX-XXX" maxlength="15" style="flex:1; font-family:monospace; font-size:16px; text-transform:uppercase;" oninput="formatCodeInput(this)">
+                        <button class="btn-save" style="width:auto; margin:0; background:#10b981; color:white; padding:0 20px;" onclick="createManualFan()">Add Fan</button>
+                    </div>
+
                     <div class="fan-list" id="fanList">
                         <!-- Fans render here -->
                     </div>
@@ -261,6 +268,16 @@
             document.querySelectorAll('.tab-btn')[1].classList.add('active');
             document.getElementById('tab-fanbook').classList.add('active');
         }
+    }
+
+    function formatCodeInput(el) {
+        let val = el.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+        let formatted = "";
+        for (let i = 0; i < val.length; i++) {
+            if (i > 0 && i % 3 === 0 && i < 12) formatted += "-";
+            formatted += val[i];
+        }
+        el.value = formatted;
     }
 
     // ==========================================
@@ -335,27 +352,30 @@
                     const hasUnread = unreadMessages[u];
                     if(hasUnread) globalHasUnread = true;
 
+                    // Format Last Visit time
+                    let visitTime = "Unknown";
+                    if (uData.lastVisit) {
+                        visitTime = new Date(uData.lastVisit).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+                    }
+
                     const div = document.createElement('div');
                     div.className = `user-item ${currentSelectedUser === u ? 'active' : ''}`;
                     div.innerHTML = `
                         <div class="user-top-row">
-                            <span>${u}</span> 
+                            <span style="font-weight:bold; font-size:15px;">${u}</span> 
                             <div style="display:flex; gap:5px; align-items:center;">
                                 ${isNew ? '<span class="new-tag">NEW</span>' : ''}
                                 ${hasUnread ? '<div class="unread-dot"></div>' : ''}
                             </div>
                         </div>
-                        <div style="font-size:11px; font-family:monospace;">${uData.fanCode || "No Code"}</div>
+                        <div class="chat-fan-code">${uData.fanCode || "No Code"}</div>
+                        <div style="font-size:10px; color:#10b981; font-weight:bold;">Last Visit: ${visitTime}</div>
                     `;
                     div.onclick = () => selectUser(u);
                     list.appendChild(div);
                 });
 
                 document.getElementById('globalUnread').style.display = globalHasUnread ? 'inline-block' : 'none';
-
-                if (currentSelectedUser && data.typingUsers && data.typingUsers[currentSelectedUser]) {
-                    // Optional: show typing indicator
-                }
 
                 if(currentSelectedUser) renderChat();
             }
@@ -373,7 +393,29 @@
             document.getElementById('privatePin').value = d.privatePin || "1234";
         }
         
-        loadFans();
+        // Live Listener for Fans
+        window.onSnapshot(window.collection(window.db, "fans"), (snap) => {
+            const list = document.getElementById('fanList');
+            list.innerHTML = '';
+            
+            if(snap.empty) {
+                list.innerHTML = '<div class="list-item" style="text-align:center; color:#7a6b62;">No fans created yet.</div>';
+                return;
+            }
+
+            snap.forEach(doc => {
+                const f = doc.data();
+                list.innerHTML += `
+                    <div class="list-item">
+                        <div class="item-info">
+                            <span class="code-tag">${f.fanCode}</span>
+                            <span style="font-size:12px; color:#7a6b62;">Joined: ${new Date(f.createdAt).toLocaleDateString()}</span>
+                        </div>
+                    </div>
+                `;
+            });
+        });
+
         loadRequests();
     });
 
@@ -516,44 +558,41 @@
         showToast();
     }
 
-    async function loadFans() {
-        const list = document.getElementById('fanList');
-        list.innerHTML = '';
-        const snap = await window.getDocs(window.collection(window.db, "fans"));
-        
-        if(snap.empty) {
-            list.innerHTML = '<div class="list-item" style="text-align:center; color:#7a6b62;">No fans created yet.</div>';
+    async function createManualFan() {
+        const codeInput = document.getElementById('manualFanCode');
+        const newCode = codeInput.value.trim();
+
+        if (newCode.length !== 15) {
+            alert("Please enter a valid 15-character Fan Code (XXX-XXX-XXX-XXX).");
             return;
         }
 
+        // Check if code already exists
+        const snap = await window.getDocs(window.collection(window.db, "fans"));
+        let exists = false;
         snap.forEach(doc => {
-            const f = doc.data();
-            list.innerHTML += `
-                <div class="list-item">
-                    <div class="item-info">
-                        <span class="code-tag">${f.fanCode}</span>
-                        <span style="font-size:12px; color:#7a6b62;">Joined: ${new Date(f.createdAt).toLocaleDateString()}</span>
-                    </div>
-                </div>
-            `;
+            if (doc.data().fanCode === newCode) exists = true;
         });
-    }
 
-    async function createFan() {
-        const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
-        let raw = '';
-        for (let i = 0; i < 12; i++) raw += chars.charAt(Math.floor(Math.random() * chars.length));
-        const newCode = `${raw.slice(0,3)}-${raw.slice(3,6)}-${raw.slice(6,9)}-${raw.slice(9,12)}`;
+        if (exists) {
+            alert("This Fan Code already exists! Please choose another one.");
+            return;
+        }
 
-        await window.addDoc(window.collection(window.db, "fans"), {
-            fanCode: newCode,
-            createdAt: Date.now(),
-            email: `fan_${newCode.substring(0,3)}@nucci.com`,
-            username: `Fan ${newCode.substring(0,3)}`,
-            secImg: ""
-        });
-        loadFans();
-        showToast();
+        try {
+            await window.addDoc(window.collection(window.db, "fans"), {
+                fanCode: newCode,
+                createdAt: Date.now(),
+                username: `Fan ${newCode.substring(0,3)}`,
+                secImg: ""
+            });
+            
+            codeInput.value = ""; // Clear input
+            alert(`Success! Fan Code ${newCode} has been created.`);
+        } catch(e) {
+            console.error(e);
+            alert("Error creating fan code: " + e.message);
+        }
     }
 
     async function loadRequests() {
